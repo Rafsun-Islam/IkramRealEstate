@@ -39,9 +39,7 @@ export async function uploadImageToCloudinary(file, kind) {
 
 export function cleanupNotice(result) {
   return [
-    result.pending
-      ? "Cloudinary cleanup is pending. Use Finish cleanup in Gallery."
-      : "",
+    result.pending ? "Unused photos will be checked again automatically." : "",
     result.manual
       ? "Some older images could not be verified and were left in storage."
       : "",

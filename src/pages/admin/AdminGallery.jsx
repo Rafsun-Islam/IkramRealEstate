@@ -1,8 +1,8 @@
 import { mediaRequest, cleanupNotice } from "../../lib/cloudinary";
 import { AdminSkeleton } from "../../components/Loading";
 import { queryClient } from "../../lib/queryClient";
-import { useEffect, useMemo, useState } from "react";
-import { useInfiniteQuery } from "@tanstack/react-query";
+import { useMemo, useState } from "react";
+import { useInfiniteQuery, useQuery } from "@tanstack/react-query";
 import { FaImage, FaImages, FaPlus, FaTrash } from "react-icons/fa";
 
 import SEO from "../../components/SEO";
@@ -112,43 +112,15 @@ const AdminGallery = () => {
       event.target.value = "";
     }
   };
-  const [cleaning, setCleaning] = useState(false);
-  useEffect(() => {
-    let active = true;
-    mediaRequest("cleanup")
-      .then(({ pending }) => {
-        if (active && pending)
-          setStatusMessage(
-            "Some photos still need cleanup. Retry in two minutes.",
-          );
-      })
-      .catch(() => {
-        if (active)
-          setErrorMessage(
-            "Could not check storage. Use Finish cleanup to retry.",
-          );
-      });
-    return () => {
-      active = false;
-    };
-  }, []);
-  async function finishCleanup() {
-    setCleaning(true);
-    setErrorMessage("");
-    setStatusMessage("");
-    try {
-      const { finished, pending } = await mediaRequest("cleanup");
-      setStatusMessage(
-        finished +
-          " cleanup jobs finished." +
-          (pending ? " More work remains. Retry in two minutes." : ""),
-      );
-    } catch (e) {
-      setErrorMessage(e.message);
-    } finally {
-      setCleaning(false);
-    }
-  }
+  const cleanup = useQuery({
+    queryKey: ["admin-media-cleanup"],
+    queryFn: () => mediaRequest("cleanup"),
+    gcTime: 0,
+    staleTime: 0,
+    retry: false,
+    refetchOnWindowFocus: true,
+    refetchInterval: (query) => (query.state.data?.pending ? 120000 : false),
+  });
   const openDeleteModal = (image) => {
     setDeleteTarget(image);
     setStatusMessage("");
@@ -168,6 +140,7 @@ const AdminGallery = () => {
       setErrorMessage("");
 
       const result = await deleteGalleryImage(deleteTarget);
+      if (result.pending) void cleanup.refetch();
       await Promise.all([
         refetchGallery(),
         queryClient.invalidateQueries({ queryKey: ["gallery"] }),
@@ -243,15 +216,22 @@ const AdminGallery = () => {
 
         <div className="admin-gallery-tools">
           <span>JPG, PNG, WebP or AVIF · 15 MB per photo</span>
-          <button
-            className="admin-gallery-filter"
-            type="button"
-            disabled={cleaning || isUploading || isDeleting}
-            onClick={finishCleanup}
-          >
-            {cleaning ? "Checking…" : "Finish cleanup"}
-          </button>
+          {cleanup.data?.pending && (
+            <button
+              className="admin-gallery-filter"
+              type="button"
+              disabled={cleanup.isFetching || isUploading || isDeleting}
+              onClick={() => cleanup.refetch()}
+            >
+              {cleanup.isFetching ? "Checking…" : "Finish cleanup"}
+            </button>
+          )}
         </div>
+        {cleanup.isError && (
+          <div role="alert" className="admin-gallery-message error">
+            Unable to check storage. Reopen Gallery to retry.
+          </div>
+        )}
         {statusMessage && (
           <div role="status" className="admin-gallery-message success">
             {statusMessage}

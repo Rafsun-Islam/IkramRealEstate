@@ -131,6 +131,7 @@ VITE_CLOUDINARY_CLOUD_NAME=
 CLOUDINARY_API_KEY=
 CLOUDINARY_API_SECRET=
 FIREBASE_SERVICE_ACCOUNT_JSON=
+CRON_SECRET=
 ```
 
 
@@ -188,7 +189,7 @@ Manage access through an admins document named after each Firebase UID, with ena
 
 The browser accepts JPG, PNG, WebP or AVIF files up to 15 MB and resizes to 1600 px on the longest edge. Each optimized WebP is sent separately. The server limits it to 3 MiB, checks the image header and validates Cloudinary metadata. Uploads use random IDs under ikram-real-estate/projects or ikram-real-estate/gallery.
 
-The mediaJobs collection holds uncommitted uploads for 24 hours. Saving consumes the upload IDs. Removing an image or listing records cleanup work in the same Firestore transaction. Each cleanup batch handles up to eight jobs and checks project and gallery references before deleting. A failed batch can be retried after two minutes. Opening Admin Gallery checks for due jobs. Use **Finish cleanup** to run another batch. This requires an admin visit and is not a scheduled task.
+The mediaJobs collection holds uncommitted uploads for 24 hours. Saving consumes the upload IDs. Removing an image or listing records cleanup work in the same Firestore transaction. Each cleanup batch handles up to eight jobs and checks project and gallery references before deleting. A failed batch can be retried after two minutes. Set CRON_SECRET in Vercel Production to a unique random secret of at least 32 characters, then redeploy. Vercel Cron requests GET /api/media at 21:00 UTC daily (03:00 in Bangladesh, within the hour on Hobby). The endpoint only runs cleanup and refuses missing or incorrect authorization. Each invocation processes up to five batches within a time budget. Opening Admin Gallery also checks for due jobs and retries every two minutes while work remains. **Finish cleanup** is visible only for pending work.
 
 Legacy media outside these prefixes or with mismatched IDs and URLs needs manual review. The reference check covers this site's projects and gallery only. Use a dedicated Cloudinary namespace and avoid sharing managed IDs with other sites.
 

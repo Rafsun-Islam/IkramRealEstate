@@ -1,10 +1,12 @@
+import { timingSafeEqual } from "node:crypto";
+import { Buffer } from "node:buffer";
 import { env } from "node:process";
 import { cert, initializeApp, getApps } from "firebase-admin/app";
 import { getAuth } from "firebase-admin/auth";
 import { getFirestore } from "firebase-admin/firestore";
 import { v2 as cloudinary } from "cloudinary";
 import { check, MediaError } from "../server/media-policy.js";
-import { handleMedia } from "../server/media-service.js";
+import { handleMedia, runCleanup } from "../server/media-service.js";
 
 function services() {
   const account = JSON.parse(env.FIREBASE_SERVICE_ACCOUNT_JSON || "null");
@@ -43,6 +45,25 @@ export function createHandler(connect) {
   return async function media(req, res) {
     res.setHeader("Cache-Control", "private, no-store");
     try {
+      // Vercel sends a scheduled GET. It can only process the existing queue.
+      if (req.method === "GET") {
+        const secret = env.CRON_SECRET;
+        check(
+          secret && secret.length >= 16,
+          "Scheduled cleanup is not configured.",
+          503,
+        );
+        const expected = Buffer.from("Bearer " + secret);
+        const supplied = Buffer.from(req.headers.authorization || "");
+        check(
+          supplied.length === expected.length &&
+            timingSafeEqual(supplied, expected),
+          "Unauthorized.",
+          401,
+        );
+        const result = await runCleanup(connect());
+        return res.status(200).json(result);
+      }
       check(req.method === "POST", "Use POST.", 405);
       const bearer = /^Bearer (\S+)$/.exec(req.headers.authorization || "");
       check(bearer, "Sign in to continue.", 401);

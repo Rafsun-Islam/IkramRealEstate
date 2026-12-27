@@ -213,6 +213,10 @@ async function mutate(deps, owner, body) {
   return { id: ref.id, pending: remaining, manual: outcome.manual };
 }
 
+async function hasRetries(db) {
+  return !(await jobs(db).where("deleting", "==", true).limit(1).get()).empty;
+}
+
 async function cleanup({ db, uploader, name }, ids) {
   const refs = ids
     ? ids.map((id) => jobs(db).doc(id))
@@ -226,8 +230,7 @@ async function cleanup({ db, uploader, name }, ids) {
   if (!refs.length)
     return {
       finished: 0,
-      pending: !(await jobs(db).where("deleting", "==", true).limit(1).get())
-        .empty,
+      pending: await hasRetries(db),
     };
   const claimed = await db.runTransaction(async (tx) => {
     const docs = await tx.getAll(...refs);
@@ -277,12 +280,26 @@ async function cleanup({ db, uploader, name }, ids) {
     const batch = await Promise.allSettled(claimed.slice(n, n + 4).map(remove));
     finished += batch.filter((r) => r.status === "fulfilled").length;
   }
+  const more = !(await jobs(db).where("due", "<=", Date.now()).limit(1).get())
+    .empty;
   return {
     finished,
-    pending:
-      finished < refs.length ||
-      !(await jobs(db).where("due", "<=", Date.now()).limit(1).get()).empty,
+    more,
+    pending: more || finished < refs.length || (await hasRetries(db)),
   };
+}
+
+// Bound each invocation. Failed jobs retain their two-minute retry delay.
+export async function runCleanup(deps) {
+  const deadline = Date.now() + 16000;
+  let finished = 0;
+  for (let i = 0; i < 5; i++) {
+    const batch = await cleanup(deps);
+    finished += batch.finished;
+    if (!batch.more || !batch.finished || Date.now() >= deadline)
+      return { finished, pending: batch.pending };
+  }
+  return { finished, pending: true };
 }
 
 export async function handleMedia(deps, owner, body) {
@@ -295,7 +312,7 @@ export async function handleMedia(deps, owner, body) {
     case "delete":
       return mutate(deps, owner, body);
     case "cleanup":
-      return cleanup(deps);
+      return runCleanup(deps);
     default:
       check(false);
   }
