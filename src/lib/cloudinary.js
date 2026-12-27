@@ -1,41 +1,51 @@
-export const uploadImageToCloudinary = async (file, folder = "projects") => {
-  const cloudName = import.meta.env.VITE_CLOUDINARY_CLOUD_NAME;
-  const uploadPreset = import.meta.env.VITE_CLOUDINARY_UPLOAD_PRESET;
+import { auth } from "./firebase";
 
-  if (!cloudName || !uploadPreset) {
-    throw new Error("Cloudinary environment variables are missing.");
-  }
-
-  if (!file) {
-    throw new Error("No image file selected.");
-  }
-
-  const formData = new FormData();
-
-  formData.append("file", file);
-  formData.append("upload_preset", uploadPreset);
-  formData.append("folder", `ikram-real-estate/${folder}`);
-
-  const response = await fetch(
-    `https://api.cloudinary.com/v1_1/${cloudName}/image/upload`,
-    {
-      method: "POST",
-      body: formData,
+export async function mediaRequest(action, payload = {}) {
+  if (!auth?.currentUser) throw new Error("Sign in to manage images.");
+  const token = await auth.currentUser.getIdToken();
+  const response = await fetch("/api/media", {
+    method: "POST",
+    headers: {
+      "Content-Type": "application/json",
+      Authorization: "Bearer " + token,
     },
-  );
-
-  const data = await response.json();
-
-  if (!response.ok) {
-    throw new Error(data?.error?.message || "Cloudinary upload failed.");
+    body: JSON.stringify({ action, ...payload }),
+    redirect: "error",
+    signal: AbortSignal.timeout(45000),
+  });
+  if (!response.headers.get("content-type")?.includes("application/json")) {
+    throw new Error(
+      "The media API is unavailable. Check the server deployment.",
+    );
   }
+  const result = await response.json();
+  if (!response.ok)
+    throw new Error(result.error || "Could not complete the media request.");
+  return result;
+}
 
-  return {
-    url: data.secure_url,
-    publicId: data.public_id,
-    width: data.width,
-    height: data.height,
-    format: data.format,
-    bytes: data.bytes,
-  };
-};
+export async function uploadImageToCloudinary(file, kind) {
+  if (file?.type !== "image/webp" || file.size > 3145728)
+    throw new Error("Choose an optimized WebP image up to 3 MB.");
+  const data = await new Promise((resolve, reject) => {
+    const reader = new FileReader();
+    reader.onload = () => resolve(reader.result.split(",")[1]);
+    reader.onerror = () =>
+      reject(new Error("Could not read the selected file."));
+    reader.readAsDataURL(file);
+  });
+  return mediaRequest("upload", { data, kind });
+}
+
+export function cleanupNotice(result) {
+  return [
+    result.pending
+      ? "Cloudinary cleanup is pending. Use Finish cleanup in Gallery."
+      : "",
+    result.manual
+      ? "Some older images could not be verified and were left in storage."
+      : "",
+  ]
+    .filter(Boolean)
+    .join(" ");
+}

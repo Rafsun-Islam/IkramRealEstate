@@ -1,3 +1,5 @@
+import { cleanupNotice } from "../../lib/cloudinary";
+import { useLocation } from "react-router-dom";
 import PropertyImage from "../../components/PropertyImage";
 import { AdminSkeleton } from "../../components/Loading";
 import { invalidateProjects } from "../../lib/queryClient";
@@ -17,7 +19,10 @@ const getProjectImage = (project) => {
 const AdminProjects = () => {
   const [deleteTarget, setDeleteTarget] = useState(null);
   const [isDeleting, setIsDeleting] = useState(false);
-  const [statusMessage, setStatusMessage] = useState("");
+  const location = useLocation();
+  const [statusMessage, setStatusMessage] = useState(
+    location.state?.notice || "",
+  );
   const [errorMessage, setErrorMessage] = useState("");
 
   const {
@@ -54,10 +59,10 @@ const AdminProjects = () => {
       setIsDeleting(true);
       setErrorMessage("");
 
-      await deleteProject(deleteTarget.id);
+      const result = await deleteProject(deleteTarget);
       await invalidateProjects();
 
-      setStatusMessage("Project deleted successfully.");
+      setStatusMessage("Project deleted. " + cleanupNotice(result));
       setDeleteTarget(null);
     } catch (error) {
       setErrorMessage(error.message || "Failed to delete project.");
@@ -81,9 +86,7 @@ const AdminProjects = () => {
           </Link>
         </div>
 
-        {errorMessage && (
-          <p role="alert">Unable to complete this action. Please try again.</p>
-        )}
+        {errorMessage && <p role="alert">{errorMessage}</p>}
         {statusMessage && (
           <div className="admin-projects-message success">{statusMessage}</div>
         )}
@@ -198,7 +201,8 @@ const AdminProjects = () => {
               <h2>Are you sure?</h2>
               <p>
                 This project will be removed from the admin dashboard and public
-                website. This action cannot be undone.
+                website. Unused managed photos will also be deleted from
+                Cloudinary. This action cannot be undone.
               </p>
 
               <div className="admin-project-delete-modal__preview">

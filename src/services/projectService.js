@@ -1,21 +1,17 @@
 import { readPage } from "./readPage";
 import {
-  addDoc,
   collection,
-  deleteDoc,
   doc,
   getDocFromServer,
   getDocsFromServer,
   limit as firestoreLimit,
   orderBy,
   query,
-  serverTimestamp,
-  updateDoc,
   where,
 } from "firebase/firestore";
 import { database } from "../lib/firebase";
 
-import { uploadImageToCloudinary } from "../lib/cloudinary";
+import { mediaRequest, uploadImageToCloudinary } from "../lib/cloudinary";
 
 const projectsCollection = () => collection(database(), "projects");
 
@@ -37,64 +33,26 @@ export const getProjectById = async (projectId) => {
   };
 };
 
-export const createProject = async (projectData) => {
-  const documentRef = await addDoc(projectsCollection(), {
-    ...projectData,
-    createdAt: serverTimestamp(),
-    updatedAt: serverTimestamp(),
+export const saveProject = (id, project, version) =>
+  mediaRequest("saveProject", { id, project, version });
+export const deleteProject = (project) =>
+  mediaRequest("delete", {
+    id: project.id,
+    kind: "projects",
+    version: project.updatedAt,
   });
-
-  return documentRef.id;
-};
-
-export const updateProject = async (projectId, projectData) => {
-  const projectRef = doc(database(), "projects", projectId);
-
-  await updateDoc(projectRef, {
-    ...projectData,
-    updatedAt: serverTimestamp(),
-  });
-};
-
-export const deleteProject = async (projectId) => {
-  const projectRef = doc(database(), "projects", projectId);
-  await deleteDoc(projectRef);
-};
-
-export const uploadProjectImages = async (optimizedImages, slug) => {
-  if (!optimizedImages.length) {
-    return {
-      coverImage: "",
-      images: [],
-    };
+export async function uploadProjectImages(selected, onProgress) {
+  const images = [];
+  for (const item of selected) {
+    onProgress(images.length + 1, selected.length);
+    const photo = await uploadImageToCloudinary(item.file, "projects");
+    images.push({ ...photo, alt: item.originalName, isCover: item.isCover });
   }
-
-  const uploadedImages = await Promise.all(
-    optimizedImages.map(async (image) => {
-      const uploadedImage = await uploadImageToCloudinary(
-        image.file,
-        `projects/${slug || "project"}`,
-      );
-
-      return {
-        ...uploadedImage,
-        alt: image.originalName,
-        isCover: Boolean(image.isCover),
-      };
-    }),
-  );
-
-  const coverImage =
-    uploadedImages.find((image) => image.isCover)?.url ||
-    uploadedImages[0]?.url ||
-    "";
-
   return {
-    coverImage,
-    images: uploadedImages,
+    images,
+    coverImage: images.find((img) => img.isCover)?.url || images[0]?.url || "",
   };
-};
-
+}
 async function findProjectsBySlug(slug) {
   const projectsQuery = query(
     projectsCollection(),

@@ -1,17 +1,17 @@
+import { cleanupNotice } from "../../lib/cloudinary";
 import PropertyImage from "../../components/PropertyImage";
 import { AdminSkeleton } from "../../components/Loading";
 import { invalidateProjects } from "../../lib/queryClient";
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useState, useRef } from "react";
 import { Link, Navigate, useNavigate, useParams } from "react-router-dom";
 import { FaArrowLeft, FaImage, FaSave, FaTimes } from "react-icons/fa";
 
 import { createSlug } from "../../utils/slugUtils";
 import { formatFileSize, optimizeImageToWebP } from "../../utils/imageUtils";
 import {
-  createProject,
+  saveProject,
   getProjectById,
   isProjectSlugAvailable,
-  updateProject,
   uploadProjectImages,
 } from "../../services/projectService";
 import "./AdminProjectForm.css";
@@ -58,6 +58,15 @@ const AdminProjectForm = () => {
   const { id } = useParams();
   const isEditMode = Boolean(id);
 
+  const version = useRef(null);
+  const urls = useRef(new Set());
+  useEffect(() => {
+    const previews = urls.current;
+    return () => {
+      for (const url of previews) URL.revokeObjectURL(url);
+      previews.clear();
+    };
+  }, []);
   const [formData, setFormData] = useState(emptyProject);
   const [existingImages, setExistingImages] = useState([]);
   const [existingCoverImage, setExistingCoverImage] = useState("");
@@ -112,7 +121,13 @@ const AdminProjectForm = () => {
           amenities: createTextList(project.amenities),
         });
 
-        setExistingCoverImage(project.coverImage || "");
+        version.current = project.updatedAt;
+        setExistingCoverImage(
+          project.coverImage ||
+            project.images?.find((item) => item.isCover)?.url ||
+            project.images?.[0]?.url ||
+            "",
+        );
         setExistingImages(project.images || []);
       } catch {
         setLoadFailed(true);
@@ -178,39 +193,50 @@ const AdminProjectForm = () => {
   const handleImageChange = async (event) => {
     const selectedFiles = Array.from(event.target.files || []);
 
-    if (!selectedFiles.length) return;
+    if (!selectedFiles.length || isSaving || isOptimizingImages) return;
+    if (
+      existingImages.length + optimizedImages.length + selectedFiles.length >
+      40
+    ) {
+      setImageError("Use up to 40 images per project.");
+      event.target.value = "";
+      return;
+    }
 
     setImageError("");
     setImageStatus("Optimizing images...");
     setIsOptimizingImages(true);
 
     try {
-      const optimizedResults = await Promise.all(
-        selectedFiles.map(async (file, index) => {
-          const outputName = `${
-            formData.slug || createSlug(formData.title) || "project-image"
-          }-${Date.now()}-${index + 1}`;
+      const optimizedResults = [];
+      for (const [index, file] of selectedFiles.entries()) {
+        const outputName = `${
+          formData.slug || createSlug(formData.title) || "project-image"
+        }-${Date.now()}-${index + 1}`;
 
-          const optimizedFile = await optimizeImageToWebP(file, {
-            maxWidth: 1600,
-            quality: 0.78,
-            outputName,
-          });
+        const optimizedFile = await optimizeImageToWebP(file, {
+          maxWidth: 1600,
+          quality: 0.78,
+          outputName,
+        });
 
-          return {
-            id: `${outputName}-${Math.random().toString(36).slice(2)}`,
-            originalName: file.name,
-            originalSize: file.size,
-            file: optimizedFile,
-            previewUrl: URL.createObjectURL(optimizedFile),
-            isCover:
-              !existingCoverImage &&
-              existingImages.length === 0 &&
-              optimizedImages.length === 0 &&
-              index === 0,
-          };
-        }),
-      );
+        optimizedResults.push({
+          id: `${outputName}-${Math.random().toString(36).slice(2)}`,
+          originalName: file.name,
+          originalSize: file.size,
+          file: optimizedFile,
+
+          isCover:
+            !existingCoverImage &&
+            existingImages.length === 0 &&
+            optimizedImages.length === 0 &&
+            index === 0,
+        });
+      }
+      for (const item of optimizedResults) {
+        item.previewUrl = URL.createObjectURL(item.file);
+        urls.current.add(item.previewUrl);
+      }
 
       setOptimizedImages((currentImages) => {
         const nextImages = [...currentImages, ...optimizedResults];
@@ -255,44 +281,39 @@ const AdminProjectForm = () => {
   };
 
   const handleRemoveNewImage = (imageId) => {
-    setOptimizedImages((currentImages) => {
-      const imageToRemove = currentImages.find((image) => image.id === imageId);
-
-      if (imageToRemove?.previewUrl) {
-        URL.revokeObjectURL(imageToRemove.previewUrl);
-      }
-
-      return currentImages.filter((image) => image.id !== imageId);
-    });
-
+    const image = optimizedImages.find((item) => item.id === imageId);
+    if (image?.previewUrl) {
+      URL.revokeObjectURL(image.previewUrl);
+      urls.current.delete(image.previewUrl);
+    }
+    const remaining = optimizedImages.filter((item) => item.id !== imageId);
+    if (image?.isCover) {
+      if (existingImages.length)
+        handleSetCoverImage("existing", existingImages[0].url);
+      else if (remaining.length)
+        remaining[0] = { ...remaining[0], isCover: true };
+    }
+    setOptimizedImages(remaining);
     setImageStatus("");
     setImageError("");
   };
 
-  const handleRemoveExistingImage = (publicId) => {
-    setExistingImages((currentImages) => {
-      const filteredImages = currentImages.filter(
-        (image) => image.publicId !== publicId,
-      );
-
-      if (existingCoverImage) {
-        const removedImage = currentImages.find(
-          (image) => image.publicId === publicId,
+  const handleRemoveExistingImage = (imageUrl) => {
+    const remaining = existingImages.filter((item) => item.url !== imageUrl);
+    setExistingImages(remaining);
+    if (existingCoverImage === imageUrl) {
+      setExistingCoverImage(remaining[0]?.url || "");
+      if (!remaining.length && optimizedImages.length)
+        setOptimizedImages((items) =>
+          items.map((item, i) => ({ ...item, isCover: i === 0 })),
         );
-
-        if (removedImage?.url === existingCoverImage) {
-          setExistingCoverImage(filteredImages[0]?.url || "");
-        }
-      }
-
-      return filteredImages;
-    });
+    }
   };
 
   const handleSetCoverImage = (type, imageIdentifier) => {
     if (type === "existing") {
       const selectedImage = existingImages.find(
-        (image) => image.publicId === imageIdentifier,
+        (image) => image.url === imageIdentifier,
       );
 
       setExistingCoverImage(selectedImage?.url || "");
@@ -300,7 +321,7 @@ const AdminProjectForm = () => {
       setExistingImages((currentImages) =>
         currentImages.map((image) => ({
           ...image,
-          isCover: image.publicId === imageIdentifier,
+          isCover: image.url === imageIdentifier,
         })),
       );
 
@@ -377,7 +398,8 @@ const AdminProjectForm = () => {
       if (optimizedImages.length > 0) {
         uploadedImagesPayload = await uploadProjectImages(
           optimizedImages,
-          formData.slug,
+          (n, total) =>
+            setSubmitMessage("Uploading image " + n + " of " + total + "…"),
         );
       }
 
@@ -386,18 +408,11 @@ const AdminProjectForm = () => {
       const selectedNewCoverIndex = optimizedImages.findIndex(
         (image) => image.isCover,
       );
-      const selectedExistingCover = existingImages.find(
-        (image) => image.isCover,
-      );
 
       const coverImage =
         selectedNewCoverIndex >= 0
           ? uploadedImagesPayload.images[selectedNewCoverIndex].url
-          : selectedExistingCover?.url ||
-            existingCoverImage ||
-            uploadedImagesPayload.coverImage ||
-            allImages[0]?.url ||
-            "";
+          : existingCoverImage || allImages[0]?.url || "";
 
       const projectPayload = {
         title: formData.title.trim(),
@@ -425,16 +440,9 @@ const AdminProjectForm = () => {
         })),
       };
 
-      if (isEditMode) {
-        await updateProject(id, projectPayload);
-        setSubmitMessage("Project updated successfully.");
-      } else {
-        await createProject(projectPayload);
-        setSubmitMessage("Project created successfully.");
-      }
-
+      const result = await saveProject(id, projectPayload, version.current);
       await invalidateProjects();
-      navigate("/admin/projects");
+      navigate("/admin/projects", { state: { notice: cleanupNotice(result) } });
     } catch (error) {
       setSubmitMessage(error.message || "Failed to save project.");
     } finally {
@@ -469,7 +477,11 @@ const AdminProjectForm = () => {
           </div>
         </div>
 
-        <form className="admin-project-form" onSubmit={handleSubmit}>
+        <form
+          aria-busy={isSaving}
+          className="admin-project-form"
+          onSubmit={handleSubmit}
+        >
           <section className="admin-form-panel">
             <div className="admin-form-panel__header">
               <span>Basic Information</span>
@@ -746,7 +758,8 @@ const AdminProjectForm = () => {
             <label className="admin-image-upload">
               <input
                 type="file"
-                accept="image/*"
+                accept="image/png,image/jpeg,image/webp,image/avif"
+                disabled={isSaving || isOptimizingImages}
                 multiple
                 onChange={handleImageChange}
               />
@@ -762,8 +775,8 @@ const AdminProjectForm = () => {
               </strong>
 
               <p>
-                Upload multiple images. They will be automatically resized and
-                converted to optimized WebP before upload.
+                Up to 40 photos. JPG, PNG, WebP or AVIF, 15 MB each. Saving
+                removes unused photos from Cloudinary.
               </p>
 
               {imageStatus && (
@@ -788,7 +801,7 @@ const AdminProjectForm = () => {
                   {existingImages.map((image) => (
                     <article
                       className="admin-image-preview-card"
-                      key={image.publicId || image.url}
+                      key={image.url}
                     >
                       <div className="admin-image-preview-card__image">
                         <PropertyImage
@@ -803,9 +816,7 @@ const AdminProjectForm = () => {
 
                         <button
                           type="button"
-                          onClick={() =>
-                            handleRemoveExistingImage(image.publicId)
-                          }
+                          onClick={() => handleRemoveExistingImage(image.url)}
                           aria-label="Remove existing image"
                         >
                           <FaTimes aria-hidden="true" />
@@ -821,7 +832,7 @@ const AdminProjectForm = () => {
                           <button
                             type="button"
                             onClick={() =>
-                              handleSetCoverImage("existing", image.publicId)
+                              handleSetCoverImage("existing", image.url)
                             }
                           >
                             Set as cover
@@ -877,7 +888,9 @@ const AdminProjectForm = () => {
           </section>
 
           {submitMessage && (
-            <div className="admin-form-message">{submitMessage}</div>
+            <div role="status" className="admin-form-message">
+              {submitMessage}
+            </div>
           )}
 
           <div className="admin-form-actions">

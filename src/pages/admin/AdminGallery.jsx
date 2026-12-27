@@ -1,6 +1,7 @@
+import { mediaRequest, cleanupNotice } from "../../lib/cloudinary";
 import { AdminSkeleton } from "../../components/Loading";
 import { queryClient } from "../../lib/queryClient";
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { useInfiniteQuery } from "@tanstack/react-query";
 import { FaImage, FaImages, FaPlus, FaTrash } from "react-icons/fa";
 
@@ -78,37 +79,76 @@ const AdminGallery = () => {
     setStatusMessage("Optimizing and uploading images...");
     setErrorMessage("");
 
+    const failed = [];
+    const category = selectedCategory;
     try {
-      const optimizedFiles = await Promise.all(
-        selectedFiles.map((file) =>
-          optimizeImageToWebP(file, {
-            maxWidth: 1600,
-            quality: 0.78,
-            outputName: `${selectedCategory.toLowerCase()}-${Date.now()}`,
-          }),
-        ),
+      for (const [index, file] of selectedFiles.entries()) {
+        setStatusMessage(
+          "Uploading " + (index + 1) + " of " + selectedFiles.length + "…",
+        );
+        try {
+          const optimized = await optimizeImageToWebP(file, {
+            outputName: category.toLowerCase() + "-" + Date.now() + "-" + index,
+          });
+          await uploadGalleryImage(optimized, category);
+        } catch (error) {
+          failed.push(file.name + ": " + error.message);
+        }
+      }
+      const saved = selectedFiles.length - failed.length;
+      if (saved) {
+        setActiveFilter("All");
+        await Promise.all([
+          refetchGallery(),
+          queryClient.invalidateQueries({ queryKey: ["gallery"] }),
+        ]);
+      }
+      setStatusMessage(
+        saved ? saved + " of " + selectedFiles.length + " photos saved." : "",
       );
-
-      await Promise.all(
-        optimizedFiles.map((file) =>
-          uploadGalleryImage(file, selectedCategory),
-        ),
-      );
-
-      setStatusMessage(`${selectedFiles.length} image uploaded successfully.`);
-      await Promise.all([
-        refetchGallery(),
-        queryClient.invalidateQueries({ queryKey: ["gallery"] }),
-      ]);
-    } catch (error) {
-      setErrorMessage(error.message || "Failed to upload gallery images.");
-      setStatusMessage("");
+      setErrorMessage(failed.join(" • "));
     } finally {
       setIsUploading(false);
       event.target.value = "";
     }
   };
-
+  const [cleaning, setCleaning] = useState(false);
+  useEffect(() => {
+    let active = true;
+    mediaRequest("cleanup")
+      .then(({ pending }) => {
+        if (active && pending)
+          setStatusMessage(
+            "Some photos still need cleanup. Retry in two minutes.",
+          );
+      })
+      .catch(() => {
+        if (active)
+          setErrorMessage(
+            "Could not check storage. Use Finish cleanup to retry.",
+          );
+      });
+    return () => {
+      active = false;
+    };
+  }, []);
+  async function finishCleanup() {
+    setCleaning(true);
+    setErrorMessage("");
+    setStatusMessage("");
+    try {
+      const { finished, pending } = await mediaRequest("cleanup");
+      setStatusMessage(
+        finished +
+          " cleanup jobs finished." +
+          (pending ? " More work remains. Retry in two minutes." : ""),
+      );
+    } catch (e) {
+      setErrorMessage(e.message);
+    } finally {
+      setCleaning(false);
+    }
+  }
   const openDeleteModal = (image) => {
     setDeleteTarget(image);
     setStatusMessage("");
@@ -127,14 +167,14 @@ const AdminGallery = () => {
       setIsDeleting(true);
       setErrorMessage("");
 
-      await deleteGalleryImage(deleteTarget.id);
+      const result = await deleteGalleryImage(deleteTarget);
       await Promise.all([
         refetchGallery(),
         queryClient.invalidateQueries({ queryKey: ["gallery"] }),
       ]);
 
       setActiveFilter("All");
-      setStatusMessage("Gallery image deleted successfully.");
+      setStatusMessage("Gallery photo removed. " + cleanupNotice(result));
       setDeleteTarget(null);
     } catch (error) {
       setErrorMessage(error.message || "Failed to delete image.");
@@ -157,7 +197,7 @@ const AdminGallery = () => {
             {isUploading ? "Uploading..." : "Add photos"}
             <input
               type="file"
-              accept="image/*"
+              accept="image/png,image/jpeg,image/webp,image/avif"
               multiple
               disabled={isUploading}
               onChange={handleUploadImages}
@@ -201,12 +241,27 @@ const AdminGallery = () => {
           </div>
         </div>
 
+        <div className="admin-gallery-tools">
+          <span>JPG, PNG, WebP or AVIF · 15 MB per photo</span>
+          <button
+            className="admin-gallery-filter"
+            type="button"
+            disabled={cleaning || isUploading || isDeleting}
+            onClick={finishCleanup}
+          >
+            {cleaning ? "Checking…" : "Finish cleanup"}
+          </button>
+        </div>
         {statusMessage && (
-          <div className="admin-gallery-message success">{statusMessage}</div>
+          <div role="status" className="admin-gallery-message success">
+            {statusMessage}
+          </div>
         )}
 
         {errorMessage && (
-          <div className="admin-gallery-message error">{errorMessage}</div>
+          <div role="alert" className="admin-gallery-message error">
+            {errorMessage}
+          </div>
         )}
 
         {isLoading && <AdminSkeleton label="Loading Photo gallery" />}
@@ -308,8 +363,9 @@ const AdminGallery = () => {
               <span>Delete Image</span>
               <h2>Are you sure?</h2>
               <p>
-                This gallery image will be removed from your website gallery.
-                This action cannot be undone.
+                This will remove the photo from the gallery and delete its
+                Cloudinary file if no other listing uses it. This action cannot
+                be undone.
               </p>
 
               <div className="admin-delete-modal__preview">

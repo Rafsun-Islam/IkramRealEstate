@@ -21,15 +21,20 @@ export const optimizeImageToWebP = async (
   file,
   { maxWidth = 1600, quality = 0.78, outputName = "optimized-image" } = {},
 ) => {
-  if (!file || !file.type.startsWith("image/")) {
-    throw new Error("Please select a valid image file.");
+  if (
+    !file ||
+    !["image/png", "image/jpeg", "image/webp", "image/avif"].includes(file.type)
+  ) {
+    throw new Error("Choose a JPG, PNG, WebP or AVIF image.");
   }
 
+  if (file.size > 15 * 1024 * 1024)
+    throw new Error("Choose an image up to 15 MB.");
   const image = await loadImage(file);
 
-  const scale = Math.min(1, maxWidth / image.width);
-  const targetWidth = Math.round(image.width * scale);
-  const targetHeight = Math.round(image.height * scale);
+  const scale = Math.min(1, maxWidth / Math.max(image.width, image.height));
+  const targetWidth = Math.max(1, Math.round(image.width * scale));
+  const targetHeight = Math.max(1, Math.round(image.height * scale));
 
   const canvas = document.createElement("canvas");
   canvas.width = targetWidth;
@@ -53,6 +58,10 @@ export const optimizeImageToWebP = async (
     );
   });
 
+  if (blob.type !== "image/webp" || blob.size > 3145728)
+    throw new Error(
+      "Could not optimize this image under 3 MB. Try a smaller image.",
+    );
   return new File([blob], `${outputName}.webp`, {
     type: "image/webp",
     lastModified: Date.now(),

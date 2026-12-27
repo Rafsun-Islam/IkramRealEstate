@@ -126,7 +126,11 @@ VITE_FIREBASE_MESSAGING_SENDER_ID=
 VITE_FIREBASE_APP_ID=
 
 VITE_CLOUDINARY_CLOUD_NAME=
-VITE_CLOUDINARY_UPLOAD_PRESET=
+
+# Server runtime only
+CLOUDINARY_API_KEY=
+CLOUDINARY_API_SECRET=
+FIREBASE_SERVICE_ACCOUNT_JSON=
 ```
 
 
@@ -169,34 +173,24 @@ Firebase Storage is not required because image uploads are handled by Cloudinary
 
 ### Access and deployment
 
-Read the [release checklist](RELEASE-CHECKLIST.md) before deploying. The authoritative policy is [firestore.rules](firestore.rules). The app verifies an enabled, owner-managed admins document for the signed-in UID. Deploy the rules separately from Vercel.
+Manage access through an admins document named after each Firebase UID, with enabled set to boolean true. The media API checks the Firebase ID token, token revocation, and this record on every request. The local firestore.rules file is intentionally outside Git. Back it up separately and publish it from the Firebase Console when deploying the media API. The inventory is publicly readable. All project and gallery mutations and all mediaJobs access are server-only. Keep the existing message and admin rules.
 
 ## Cloudinary Setup
 
-This version uses an unsigned Cloudinary upload preset. Restrict the preset to images, permitted formats and maximum sizes in Cloudinary. Firebase rules only protect Firestore records. Never put API secrets or service account keys in VITE_ variables.
+### Deployment order
 
-Required Cloudinary values:
+1. Use a separate Firebase project and Cloudinary environment for testing. Set VITE_CLOUDINARY_CLOUD_NAME and the matching CLOUDINARY_API_KEY and CLOUDINARY_API_SECRET in Vercel. Store the entire service account JSON in FIREBASE_SERVICE_ACCOUNT_JSON for the same project as VITE_FIREBASE_PROJECT_ID. Use a dedicated account with access to read Auth users and read/write Firestore. Keep private credentials out of VITE_ variables and source control.
+2. Deploy the frontend and /api/media together. Use Vercel Preview or vercel dev for media tests. The Vite preview alone serves the UI. Confirm that both upload and delete work with disposable records and that disabling the admin blocks access.
+3. Pause admin edits during cutover. Publish the updated local Firestore rules separately. Verify that project and gallery writes go through the API. Remove the old VITE_CLOUDINARY_UPLOAD_PRESET setting and disable the old unsigned preset in Cloudinary. Removing the variable alone leaves the preset active.
+4. Test one project with two images, change the cover, remove a photo and save. Test gallery upload and deletion. Confirm the expected images and records in both consoles. Verify existing inventory still displays correctly.
 
-```txt
-Cloud Name
-Unsigned Upload Preset
-```
+### Storage behavior
 
-Recommended preset settings:
+The browser accepts JPG, PNG, WebP or AVIF files up to 15 MB and resizes to 1600 px on the longest edge. Each optimized WebP is sent separately. The server limits it to 3 MiB, checks the image header and validates Cloudinary metadata. Uploads use random IDs under ikram-real-estate/projects or ikram-real-estate/gallery.
 
-```txt
-Signing Mode: Unsigned
-Asset Folder: ikram-real-estate
-Resource Type: Image
-```
+The mediaJobs collection holds uncommitted uploads for 24 hours. Saving consumes the upload IDs. Removing an image or listing records cleanup work in the same Firestore transaction. Each cleanup batch handles up to eight jobs and checks project and gallery references before deleting. A failed batch can be retried after two minutes. Opening Admin Gallery checks for due jobs. Use **Finish cleanup** to run another batch. This requires an admin visit and is not a scheduled task.
 
-Uploaded images are optimized in the browser before upload:
-
-```txt
-Max width: 1600px
-Format: WebP
-Quality: 0.78
-```
+Legacy media outside these prefixes or with mismatched IDs and URLs needs manual review. The reference check covers this site's projects and gallery only. Use a dedicated Cloudinary namespace and avoid sharing managed IDs with other sites.
 
 ## Admin Panel
 
