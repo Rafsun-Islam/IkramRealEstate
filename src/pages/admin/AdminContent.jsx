@@ -1,3 +1,4 @@
+import FeaturedSelect from "./FeaturedSelect";
 import { useState, useEffect } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { FiCheck, FiExternalLink } from "react-icons/fi";
@@ -151,38 +152,19 @@ function Editor({ saved }) {
           )}
           <div className="editor-fields thirds">
             {content.featured.map((id, i) => (
-              <label key={i}>
-                Position {i + 1}
-                <select
-                  name={"featured" + i}
-                  disabled={!catalog.data}
-                  value={id}
-                  onChange={(e) =>
-                    update(
-                      "featured",
-                      content.featured.map((v, j) =>
-                        i === j ? e.target.value : v,
-                      ),
-                    )
-                  }
-                >
-                  <option value="">Automatic</option>
-                  {id && !catalog.data?.some((p) => p.id === id) && (
-                    <option value={id} disabled>
-                      {catalog.data ? "Removed — choose another" : "Loading…"}
-                    </option>
-                  )}
-                  {catalog.data?.map((p) => (
-                    <option
-                      key={p.id}
-                      value={p.id}
-                      disabled={id !== p.id && content.featured.includes(p.id)}
-                    >
-                      {p.title}
-                    </option>
-                  ))}
-                </select>
-              </label>
+              <FeaturedSelect
+                key={i}
+                position={i + 1}
+                value={id}
+                projects={catalog.data}
+                selected={content.featured}
+                onChange={(value) =>
+                  update(
+                    "featured",
+                    content.featured.map((v, j) => (i === j ? value : v)),
+                  )
+                }
+              />
             ))}
           </div>
         </section>

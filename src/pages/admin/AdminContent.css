@@ -2,7 +2,7 @@
   max-width: 1050px;
 }
 .website-editor a,
-.website-editor button:not(.admin-primary-action) {
+.website-editor button:not(.admin-primary-action, .featured-trigger) {
   color: var(--color-secondary);
   background: none;
   border: 0;
@@ -66,7 +66,8 @@
   padding-top: 20px;
   border-top: var(--line);
 }
-.website-editor label {
+.website-editor label,
+.featured-field {
   display: grid;
   min-width: 0;
   gap: 7px;
@@ -74,7 +75,7 @@
   font-size: 13px;
   font-weight: 500;
 }
-.website-editor :is(input, textarea, select) {
+.website-editor :is(input, textarea, .featured-trigger) {
   color-scheme: dark;
   width: 100%;
   min-width: 0;
@@ -85,9 +86,11 @@
   background: #100f0e;
   color: #faf7f2;
   font: 400 15px/1.5 var(--font-body);
+}
+.website-editor textarea {
   resize: vertical;
 }
-.website-editor :is(input, textarea, select):focus {
+.website-editor :is(input, textarea):focus {
   outline: 1px solid var(--color-secondary);
   outline-offset: 1px;
 }
@@ -115,7 +118,7 @@
   .editor-fields.thirds {
     grid-template-columns: 1fr;
   }
-  .website-editor :is(input, select, textarea) {
+  .website-editor :is(input, .featured-trigger, textarea) {
     font-size: 16px;
   }
   .editor-actions {
