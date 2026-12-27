@@ -1,4 +1,4 @@
-import {RouteSkeleton} from "./components/Loading";
+import { RouteSkeleton } from "./components/Loading";
 import {
   BrowserRouter as Router,
   Navigate,
@@ -24,6 +24,7 @@ const ProjectDetails = lazy(() => import("./pages/ProjectDetails"));
 const Gallery = lazy(() => import("./pages/Gallery"));
 const Contact = lazy(() => import("./pages/Contact"));
 const NotFound = lazy(() => import("./pages/NotFound"));
+const AdminContent = lazy(() => import("./pages/admin/AdminContent"));
 const AdminLogin = lazy(() => import("./pages/admin/AdminLogin"));
 const AdminDashboard = lazy(() => import("./pages/admin/AdminDashboard"));
 const AdminLayout = lazy(() => import("./pages/admin/AdminLayout"));
@@ -41,7 +42,7 @@ const AppLayout = () => {
       {!isAdminRoute && <Navbar />}
 
       <main>
-        <Suspense fallback={<RouteSkeleton/>}>
+        <Suspense fallback={<RouteSkeleton />}>
           <Routes>
             <Route path="/" element={<Home />} />
             <Route path="/about" element={<About />} />
@@ -64,6 +65,7 @@ const AppLayout = () => {
               <Route path="dashboard" element={<AdminDashboard />} />
               <Route path="projects" element={<AdminProjects />} />
               <Route path="gallery" element={<AdminGallery />} />
+              <Route path="content" element={<AdminContent />} />
               <Route path="messages" element={<AdminMessages />} />
               <Route path="projects/new" element={<AdminProjectForm />} />
               <Route path="projects/:id/edit" element={<AdminProjectForm />} />

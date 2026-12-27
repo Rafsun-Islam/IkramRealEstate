@@ -19,7 +19,7 @@ import SEO from "../components/SEO";
 import { createProjectSchema } from "../utils/seoSchemas";
 import { getProjectBySlug } from "../services/projectService";
 import { useQuery } from "@tanstack/react-query";
-import { siteData } from "../data/siteData";
+import { useWebsite } from "../lib/useWebsite";
 import "./Projects.css";
 
 const getProjectImage = (project) => {
@@ -37,6 +37,7 @@ const getProjectGallery = (project) => {
 };
 
 const ProjectDetails = () => {
+  const siteData = useWebsite();
   const { slug } = useParams();
   const [previewIndex, setPreviewIndex] = useState(null);
   const {

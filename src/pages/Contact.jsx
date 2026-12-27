@@ -13,7 +13,7 @@ import {
   FaWhatsapp,
 } from "react-icons/fa";
 
-import { siteData } from "../data/siteData";
+import { useWebsite } from "../lib/useWebsite";
 import { createContactMessage } from "../services/contactService";
 import { lounge as contactHeroImage } from "../data/siteImages";
 import "./Contact.css";
@@ -27,6 +27,7 @@ const initialFormData = {
 };
 
 const Contact = () => {
+  const siteData = useWebsite();
   const [params] = useSearchParams();
   const [formData, setFormData] = useState(() => ({
     ...initialFormData,

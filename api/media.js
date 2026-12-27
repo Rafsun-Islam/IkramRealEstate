@@ -1,3 +1,4 @@
+import { requireAdmin } from "../server/admin.js";
 import { timingSafeEqual } from "node:crypto";
 import { Buffer } from "node:buffer";
 import { env } from "node:process";
@@ -58,24 +59,7 @@ export function createHandler(connect) {
         return res.status(200).json(result);
       }
       check(req.method === "POST", "Use POST.", 405);
-      const bearer = /^Bearer (\S+)$/.exec(req.headers.authorization || "");
-      check(bearer, "Sign in to continue.", 401);
-      check(
-        req.headers["content-type"]?.split(";")[0] === "application/json",
-        "Expected JSON.",
-        415,
-      );
-      const deps = connect();
-      const token = await deps.auth
-        .verifyIdToken(bearer[1], true)
-        .catch(() => null);
-      check(token?.uid, "Your session expired. Sign in again.", 401);
-      const role = await deps.db.collection("admins").doc(token.uid).get();
-      check(
-        role.get("enabled") === true,
-        "Administrator access required.",
-        403,
-      );
+      const { deps, token } = await requireAdmin(req, connect);
       check(req.body && typeof req.body.action === "string");
       const result = await handleMedia(deps, token.uid, req.body);
       res.status(200).json(result);

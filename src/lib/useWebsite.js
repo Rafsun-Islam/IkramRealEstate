@@ -1,0 +1,43 @@
+import { useMemo } from "react";
+import { useQuery } from "@tanstack/react-query";
+import { auth, firebaseReady } from "./firebase";
+import { defaults, displayContent } from "../data/content";
+export const contentKey = ["website-content"];
+async function request(options) {
+  const response = await fetch("/api/content", {
+    ...options,
+    redirect: "error",
+    signal: AbortSignal.timeout(15000),
+  });
+  const data = await response.json();
+  if (!response.ok || !data.content)
+    throw new Error(data.error || "Unable to load website content.");
+  return data;
+}
+export function publishContent(content, version) {
+  return auth.currentUser
+    .getIdToken()
+    .then((token) =>
+      request({
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          Authorization: "Bearer " + token,
+        },
+        body: JSON.stringify({ content, version }),
+      }),
+    );
+}
+export function useContent() {
+  return useQuery({
+    queryKey: contentKey,
+    queryFn: () => request(),
+    enabled: firebaseReady,
+    retry: 1,
+    refetchOnWindowFocus: true,
+  });
+}
+export function useWebsite() {
+  const { data } = useContent();
+  return useMemo(() => displayContent(data?.content ?? defaults), [data]);
+}

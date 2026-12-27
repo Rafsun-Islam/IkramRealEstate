@@ -1,0 +1,134 @@
+.website-editor {
+  max-width: 1050px;
+}
+.website-editor a,
+.website-editor button:not(.admin-primary-action) {
+  color: var(--color-secondary);
+  background: none;
+  border: 0;
+  font: inherit;
+  text-decoration: none;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 42px;
+}
+.website-editor :is(button, a):hover {
+  cursor: pointer;
+  filter: brightness(1.12);
+}
+.website-editor button:disabled {
+  opacity: 0.52;
+  cursor: default;
+}
+.website-editor fieldset {
+  min-width: 0;
+  padding: 0;
+  margin: 0;
+  border: none;
+}
+.website-editor section {
+  padding: clamp(18px, 3vw, 32px);
+  margin-bottom: 20px;
+  border: var(--line);
+  border-radius: 12px;
+  background: #171614;
+}
+.website-editor h2 {
+  font:
+    400 clamp(22px, 2.2vw, 28px)/1.2 Georgia,
+    serif;
+  color: #faf7f2;
+  margin: 0;
+}
+.website-editor section p {
+  font-size: 14px;
+  color: #bdb7af;
+  margin: 8px 0 22px;
+  line-height: 1.6;
+}
+.editor-fields,
+.editor-pair {
+  display: grid;
+  gap: 18px;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+.editor-fields.thirds {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  margin-top: 20px;
+}
+.editor-pair {
+  grid-template-columns: minmax(0, 1fr);
+  gap: 12px;
+}
+.editor-pair + .editor-pair {
+  margin-top: 20px;
+  padding-top: 20px;
+  border-top: var(--line);
+}
+.website-editor label {
+  display: grid;
+  min-width: 0;
+  gap: 7px;
+  color: #e5d9c4;
+  font-size: 13px;
+  font-weight: 500;
+}
+.website-editor :is(input, textarea, select) {
+  color-scheme: dark;
+  width: 100%;
+  min-width: 0;
+  min-height: 44px;
+  padding: 10px 12px;
+  border-radius: 7px;
+  border: 1px solid #474138;
+  background: #100f0e;
+  color: #faf7f2;
+  font: 400 15px/1.5 var(--font-body);
+  resize: vertical;
+}
+.website-editor :is(input, textarea, select):focus {
+  outline: 1px solid var(--color-secondary);
+  outline-offset: 1px;
+}
+.editor-actions {
+  display: flex;
+  position: sticky;
+  bottom: 0;
+  align-items: center;
+  gap: 16px;
+  background: #100f0efa;
+  border-top: var(--line);
+  padding: 14px 0 calc(14px + env(safe-area-inset-bottom));
+  flex-wrap: wrap;
+  font-size: 14px;
+  color: var(--color-secondary);
+}
+.editor-actions span {
+  flex: 1 1 150px;
+}
+.editor-actions [role="alert"] {
+  color: #ffb3a5;
+}
+@media (max-width: 800px) {
+  .editor-fields,
+  .editor-fields.thirds {
+    grid-template-columns: 1fr;
+  }
+  .website-editor :is(input, select, textarea) {
+    font-size: 16px;
+  }
+  .editor-actions {
+    gap: 6px 14px;
+    font-size: 13px;
+    justify-content: flex-end;
+  }
+  .editor-actions span {
+    flex-basis: 100%;
+  }
+  .editor-actions .admin-primary-action {
+    padding: 10px 13px;
+    width: auto;
+    flex: 1 1 auto;
+  }
+}

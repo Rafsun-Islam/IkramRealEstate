@@ -83,7 +83,17 @@ export const getProjectBySlug = async (slug) => {
   };
 };
 
-export const getFeaturedProjects = async (limitCount = 3) => {
+export const getFeaturedProjects = async (limitCount = 3, ids = []) => {
+  if (ids.some(Boolean)) {
+    const selected = await Promise.all(
+      ids.map((id) => (id ? getProjectById(id) : null)),
+    );
+    if (selected.every(Boolean)) return selected;
+    const recent = (await getFeaturedProjects(limitCount)).filter(
+      (item) => !ids.includes(item.id),
+    );
+    return selected.map((item) => item ?? recent.shift()).filter(Boolean);
+  }
   const projectsQuery = query(
     projectsCollection(),
     orderBy("createdAt", "desc"),

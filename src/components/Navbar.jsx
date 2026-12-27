@@ -2,11 +2,12 @@ import Facade from "./Facade";
 import { useEffect, useLayoutEffect, useState } from "react";
 import { NavLink, Link } from "react-router-dom";
 import { FiPhone } from "react-icons/fi";
-import { siteData } from "../data/siteData";
+import { useWebsite } from "../lib/useWebsite";
 import logo from "../assets/images/logo.png";
 import "./Navbar.css";
 
 const Navbar = () => {
+  const siteData = useWebsite();
   const [isOpen, setIsOpen] = useState(false);
   const [isScrolled, setIsScrolled] = useState(false);
 

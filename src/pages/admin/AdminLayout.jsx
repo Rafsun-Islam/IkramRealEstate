@@ -5,6 +5,7 @@ import {
   FiHome,
   FiImage,
   FiInbox,
+  FiEdit3,
   FiLogOut,
   FiMenu,
   FiX,
@@ -19,6 +20,7 @@ const links = [
   ["Projects", "/admin/projects", FiHome],
   ["Gallery", "/admin/gallery", FiImage],
   ["Messages", "/admin/messages", FiInbox],
+  ["Website Content", "/admin/content", FiEdit3],
 ];
 
 function Sidebar({ onClose, onLogout }) {
@@ -45,7 +47,7 @@ function Sidebar({ onClose, onLogout }) {
               "admin-sidebar__link" + (isActive ? " is-active" : "")
             }
           >
-            {createElement(Icon,{"aria-hidden":true})}
+            {createElement(Icon, { "aria-hidden": true })}
             {name}
           </NavLink>
         ))}

@@ -19,7 +19,7 @@ import {
 import SEO from "../components/SEO";
 import { createLocalBusinessSchema } from "../utils/seoSchemas";
 import { heroSlides } from "../data/heroData";
-import { siteData } from "../data/siteData";
+import { useWebsite } from "../lib/useWebsite";
 import {
   getFeaturedProjects,
   getProjectCatalog,
@@ -214,27 +214,28 @@ const fields = [
 ];
 
 function Portfolio() {
+  const { featured: ids } = useWebsite();
   const [started, setStarted] = useState(false);
   const loadCatalog = () => setStarted(true);
   const featured = useQuery({
-    queryKey: ["featured-projects"],
-    queryFn: () => getFeaturedProjects(3),
+    queryKey: ["featured-projects", ids],
+    queryFn: () => getFeaturedProjects(3, ids),
   });
   const catalog = useQuery({
     queryKey: ["project-catalog"],
     queryFn: getProjectCatalog,
     enabled: started,
   });
-  const projects = catalog.data ?? featured.data ?? [];
 
+  const projects = catalog.data ?? featured.data ?? [];
   const [filters, setFilters] = useState(null);
   const [limit, setLimit] = useState(6);
   const results = useRef(null);
   const matches = filters
-    ? projects.filter((project) =>
+    ? (catalog.data ?? []).filter((project) =>
         fields.every(([key]) => !filters[key] || project[key] === filters[key]),
       )
-    : projects.slice(0, 3);
+    : (featured.data ?? []);
   const source = filters ? catalog : featured;
   const pending = source.isPending;
   function search(event) {
@@ -382,7 +383,7 @@ function Listing({ project }) {
 }
 
 function Office() {
-  const { contact } = siteData;
+  const { contact } = useWebsite();
   return (
     <section className="office" aria-labelledby="office-title">
       <div className="estate-wrap office-layout">
@@ -421,26 +422,9 @@ function Office() {
   );
 }
 
-const questions = [
-  [
-    "How do I arrange a site visit?",
-    "Call or message us with the project name and a preferred date. Our team will confirm the time and meeting point with you.",
-  ],
-  [
-    "Can I compare floor plans?",
-    "Tell us which projects you’re considering and how much space you need. Ask for available layouts, room dimensions, balcony orientation and parking details.",
-  ],
-  [
-    "What does the listed price include?",
-    "Prices can vary by unit and floor. Request a written breakdown for your preferred unit, including parking, utilities and any additional charges.",
-  ],
-  [
-    "When will my apartment be ready?",
-    "Check the project details for the expected completion date. Contact us for the latest construction update and the handover schedule for your unit.",
-  ],
-];
-
 function VisitGuide() {
+  const siteData = useWebsite();
+  const { questions } = siteData;
   const [active, setActive] = useState(0);
   const list = useRef(null);
   useEffect(() => {
@@ -455,7 +439,7 @@ function VisitGuide() {
     const observer = new ResizeObserver(measure);
     answers.forEach((answer) => observer.observe(answer));
     return () => observer.disconnect();
-  }, []);
+  }, [questions]);
   return (
     <section className="estate-wrap visit-guide">
       <div>
@@ -479,7 +463,7 @@ function VisitGuide() {
       </div>
       <div className="questions" ref={list}>
         {questions.map(([question, answer], index) => (
-          <div className="question" key={question}>
+          <div className="question" key={index}>
             <button
               type="button"
               aria-expanded={active === index}
@@ -505,6 +489,7 @@ function VisitGuide() {
 }
 
 export default function Home() {
+  const siteData = useWebsite();
   return (
     <div className="estate">
       <SEO

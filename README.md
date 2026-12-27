@@ -176,15 +176,21 @@ Firebase Storage is not required because image uploads are handled by Cloudinary
 
 Manage access through an admins document named after each Firebase UID, with enabled set to boolean true. The media API checks the Firebase ID token, token revocation, and this record on every request. The local firestore.rules file is intentionally outside Git. Back it up separately and publish it from the Firebase Console when deploying the media API. The inventory is publicly readable. All project and gallery mutations and all mediaJobs access are server-only. Keep the existing message and admin rules.
 
-## Cloudinary Setup
+## Website content
 
-### Contact form protection
+Open /admin/content to change contact details, business hours, the Google Maps embed link, company figures, four FAQs and up to three featured projects. Choose Automatic to fill a position with a recent listing. Publish changes updates the website without another deployment. Verify company figures with the owner before launch.
+
+GET /api/content returns display fields and a revision number. The authenticated POST checks the admin role and revision before updating website/public. Keep this document inaccessible to browser Firestore clients. Existing defaults are displayed before the first publish and if content cannot be loaded.
+
+## Contact form protection
 
 Deploy the frontend and POST /api/enquiry together on Vercel. Verify a submission reaches the admin inbox, then publish the local Firestore rules in Firebase Console. Deny all browser creates on messages and all client access to enquiryGuards. Keep existing admin permissions for reading, status changes and deletion. Plain Vite does not run the API.
 
 The endpoint uses the existing Firebase service account, Vercel client IP header and CRON_SECRET for keyed guard identifiers. Rotating that secret resets active limits. Each network address can send five enquiries per ten minutes and each phone number three per thirty minutes. Identical phone, subject and message retries within ten minutes return success without another inbox entry. Expired entries stop counting immediately. The daily media cron also removes up to 400 expired guard documents per run.
 
-## Deployment order
+## Cloudinary Setup
+
+### Deployment order
 
 1. Use a separate Firebase project and Cloudinary environment for testing. Set VITE_CLOUDINARY_CLOUD_NAME and the matching CLOUDINARY_API_KEY and CLOUDINARY_API_SECRET in Vercel. Store the entire service account JSON in FIREBASE_SERVICE_ACCOUNT_JSON for the same project as VITE_FIREBASE_PROJECT_ID. Use a dedicated account with access to read Auth users and read/write Firestore. Keep private credentials out of VITE_ variables and source control.
 2. Deploy the frontend and /api/media together. Use Vercel Preview or vercel dev for media tests. The Vite preview alone serves the UI. Confirm that both upload and delete work with disposable records and that disabling the admin blocks access.
@@ -216,6 +222,7 @@ Admin dashboard routes:
 /admin/projects/:id/edit
 /admin/gallery
 /admin/messages
+/admin/content
 ```
 
 Admin can manage:

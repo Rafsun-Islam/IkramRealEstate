@@ -1,13 +1,14 @@
 import { Link } from "react-router-dom";
 import { FiArrowUp, FiArrowUpRight } from "react-icons/fi";
 import { FaFacebook, FaWhatsapp } from "react-icons/fa";
-import { siteData } from "../data/siteData";
+import { useWebsite } from "../lib/useWebsite";
 import logo from "../assets/images/logo.png";
 import "./Footer.css";
 
 import Facade from "./Facade";
 
 export default function Footer() {
+  const siteData = useWebsite();
   const { contact, name, navLinks, social, shortName } = siteData;
   return (
     <footer className="site-footer">

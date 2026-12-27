@@ -12,7 +12,7 @@ import { office as companyImage } from "../data/siteImages";
 import { hero2 as aboutHeroImage } from "../data/siteImages";
 import "./About.css";
 import SEO from "../components/SEO";
-import { siteData } from "../data/siteData";
+import { useWebsite } from "../lib/useWebsite";
 import { Link } from "react-router-dom";
 
 const values = [
@@ -46,6 +46,7 @@ const trustPoints = [
 ];
 
 const About = () => {
+  const siteData = useWebsite();
   return (
     <>
       <SEO
