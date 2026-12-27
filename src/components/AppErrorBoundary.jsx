@@ -1,9 +1,9 @@
 import { ErrorBoundary } from "react-error-boundary";
 
-const ErrorFallback = ({ error, resetErrorBoundary }) => (
+const ErrorFallback = ({ resetErrorBoundary }) => (
   <div className="error-boundary">
     <h2>Something went wrong.</h2>
-    <p>{error.message}</p>
+    <p>Please reload the page or try again later.</p>
     <button onClick={resetErrorBoundary}>Try again</button>
   </div>
 );

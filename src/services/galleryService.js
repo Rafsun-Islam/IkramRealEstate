@@ -3,33 +3,33 @@ import {
   collection,
   deleteDoc,
   doc,
-  getDocs,
+  getDocsFromServer,
   orderBy,
   query,
   serverTimestamp,
   startAfter,
   limit as firestoreLimit,
 } from "firebase/firestore";
-import { db } from "../lib/firebase";
+import { database } from "../lib/firebase";
 import { uploadImageToCloudinary } from "../lib/cloudinary";
 
-const galleryCollection = collection(db, "gallery");
+const galleryCollection = () => collection(database(), "gallery");
 
 export const getGalleryImages = async ({ pageSize = 12, lastDoc } = {}) => {
   let q = query(
-    galleryCollection,
+    galleryCollection(),
     orderBy("createdAt", "desc"),
     firestoreLimit(pageSize),
   );
   if (lastDoc)
     q = query(
-      galleryCollection,
+      galleryCollection(),
       orderBy("createdAt", "desc"),
       startAfter(lastDoc),
       firestoreLimit(pageSize),
     );
 
-  const snapshot = await getDocs(q);
+  const snapshot = await getDocsFromServer(q);
 
   return {
     items: snapshot.docs.map((doc) => ({ id: doc.id, ...doc.data() })),
@@ -38,7 +38,7 @@ export const getGalleryImages = async ({ pageSize = 12, lastDoc } = {}) => {
 };
 
 export const createGalleryImage = async (imageData) => {
-  const documentRef = await addDoc(galleryCollection, {
+  const documentRef = await addDoc(galleryCollection(), {
     ...imageData,
     createdAt: serverTimestamp(),
     updatedAt: serverTimestamp(),
@@ -48,7 +48,7 @@ export const createGalleryImage = async (imageData) => {
 };
 
 export const deleteGalleryImage = async (imageId) => {
-  const imageRef = doc(db, "gallery", imageId);
+  const imageRef = doc(database(), "gallery", imageId);
   await deleteDoc(imageRef);
 };
 

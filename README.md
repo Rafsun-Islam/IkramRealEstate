@@ -114,12 +114,7 @@ Install dependencies:
 npm install
 ```
 
-Create a `.env` file in the project root:
-
-```bash
-cp .env.example .env
-```
-
+Local layout work does not require production credentials. Without a Firebase configuration, listings display an unavailable state and admin login and enquiry submission stay disabled. For connected development use a separate Firebase project with its own ignored .env.local file.
 
 ## Environment Variables
 
@@ -172,47 +167,13 @@ Firestore Database
 
 Firebase Storage is not required because image uploads are handled by Cloudinary.
 
-### Firestore Collections
+### Access and deployment
 
-```txt
-projects
-gallery
-messages
-```
-
-### Firestore Security Rules
-
-```js
-rules_version = '2';
-
-service cloud.firestore {
-  match /databases/{database}/documents {
-
-    function isSignedIn() {
-      return request.auth != null;
-    }
-
-    match /projects/{projectId} {
-      allow read: if true;
-      allow create, update, delete: if isSignedIn();
-    }
-
-    match /gallery/{imageId} {
-      allow read: if true;
-      allow create, update, delete: if isSignedIn();
-    }
-
-    match /messages/{messageId} {
-      allow create: if true;
-      allow read, update, delete: if isSignedIn();
-    }
-  }
-}
-```
+Read [the Firebase rollout checklist](FIREBASE-SETUP.md) before deploying. The authoritative policy is [firestore.rules](firestore.rules). The app verifies an enabled, owner-managed admins document for the signed-in UID. Email and password alone do not grant access. Deploy the rules separately from Vercel.
 
 ## Cloudinary Setup
 
-This project uses Cloudinary unsigned upload preset for image uploads.
+This version uses an unsigned Cloudinary upload preset. Restrict the preset to images, permitted formats and maximum sizes in Cloudinary. Firebase rules only protect Firestore records. Never put API secrets or service account keys in VITE_ variables.
 
 Required Cloudinary values:
 
@@ -276,7 +237,7 @@ The project is deployed on Vercel.
 Vercel Project → Settings → Environment Variables
 ```
 
-Use these environments:
+Configure each environment separately. Use an isolated Firebase project for preview and development.
 
 ```txt
 Production

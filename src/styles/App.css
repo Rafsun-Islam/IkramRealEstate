@@ -1,9 +1,212 @@
 .app {
+  --site-header-height: 76px;
   min-height: 100vh;
   display: flex;
   flex-direction: column;
 }
 
+@media (max-width: 900px) {
+  .app {
+    --site-header-height: 64px;
+  }
+}
+
 main {
   flex: 1;
+}
+.app,
+.page-loading {
+  background: #0e0d0c;
+  color: #faf7f2;
+}
+.page-loading {
+  min-height: 85svh;
+  display: grid;
+  place-items: center;
+}
+.admin-layout,
+.admin-login {
+  --admin-panel: #191816;
+  --color-primary: #faf7f2;
+  --color-secondary: #e6c183;
+  --color-secondary-dark: #f6d8a3;
+  --color-text: #eee9e0;
+  --color-text-muted: #c6bfb6;
+  --color-bg-soft: #100f0e;
+  --font-heading: Georgia, serif;
+  color-scheme: dark;
+}
+.admin-layout :focus-visible,
+.admin-login :focus-visible {
+  outline: 2px solid var(--color-secondary);
+  outline-offset: 3px;
+}
+
+:root {
+  --ease-out: cubic-bezier(0.22, 0.76, 0.29, 1);
+}
+@keyframes enter-content {
+  from {
+    opacity: 0;
+    translate: 0 12px;
+  }
+}
+@keyframes enter-drawer {
+  from {
+    translate: -100% 0;
+  }
+}
+@keyframes enter-section {
+  from {
+    opacity: 0.55;
+    translate: 0 14px;
+  }
+  to {
+    opacity: 1;
+    translate: 0 0;
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .estate-hero > .estate-wrap,
+  .page-hero > .container,
+  .pd-hero__panel,
+  .not-found-page__card,
+  .admin-login__card {
+    animation: enter-content 0.44s var(--ease-out);
+  }
+  .admin-page-header,
+  .gallery-modal[open],
+  .projects-card,
+  .estate-listing,
+  .gallery-card,
+  .recent-panel {
+    animation: enter-content 0.3s var(--ease-out);
+  }
+  .admin-drawer[open] {
+    animation: enter-drawer 0.25s var(--ease-out);
+  }
+  @supports (animation-timeline: view()) {
+    .estate-about > *,
+    .office-layout > *,
+    .visit-guide > *,
+    .estate-contact .estate-wrap,
+    .estate-heading,
+    .about-intro__grid > *,
+    .about-values__grid > *,
+    .about-trust__grid > *,
+    .about-stats__grid,
+    .contact-info-panel,
+    .site-footer__grid > * {
+      animation: enter-section linear both;
+      animation-timeline: view();
+      animation-range: entry 0% entry 24%;
+    }
+  }
+  .app
+    :is(
+      .site-header__cta,
+      .admin-primary-action,
+      .admin-secondary-action,
+      .admin-gallery-upload-button,
+      .admin-save-button,
+      .admin-login__form button,
+      .btn,
+      .submit-button,
+      .projects-card__link,
+      .project-details-contact,
+      .not-found-page__button,
+      .hero-links a:first-child,
+      .office-links a,
+      .estate-actions a,
+      .estate-more,
+      .finder button
+    ) {
+    transition:
+      background-color 0.2s,
+      color 0.2s,
+      border-color 0.2s,
+      box-shadow 0.24s,
+      transform 0.24s var(--ease-out);
+  }
+  @media (hover: hover) and (pointer: fine) {
+    .app
+      :is(
+        .site-header__cta,
+        .admin-primary-action,
+        .admin-secondary-action,
+        .admin-gallery-upload-button,
+        .admin-save-button,
+        .admin-login__form button,
+        .btn,
+        .submit-button,
+        .projects-card__link,
+        .project-details-contact,
+        .not-found-page__button,
+        .hero-links a:first-child,
+        .office-links a,
+        .estate-actions a,
+        .estate-more,
+        .finder button
+      ):hover:not(:disabled):not(:active) {
+      transform: translateY(-2px);
+      box-shadow:
+        inset 0 1px #fff3,
+        0 5px 14px #0004,
+        0 0 0 1px #e6c18333;
+    }
+    .property-page
+      :is(
+        .btn,
+        .projects-card__link,
+        .submit-button,
+        .project-details-contact,
+        .not-found-page__button
+      )
+      svg,
+    .admin-primary-action svg {
+      transition: transform 0.24s var(--ease-out);
+    }
+    .property-page
+      :is(
+        .btn,
+        .projects-card__link,
+        .submit-button,
+        .project-details-contact,
+        .not-found-page__button
+      ):hover:not(:disabled)
+      svg {
+      transform: translateX(3px);
+    }
+    .admin-primary-action:hover svg {
+      transform: scale(1.12);
+    }
+  }
+  .app
+    :is(
+      .site-header__cta,
+      .btn,
+      .submit-button,
+      .projects-card__link,
+      .project-details-contact,
+      .admin-primary-action,
+      .admin-save-button,
+      .hero-links a:first-child,
+      .office-links a,
+      .estate-actions a,
+      .estate-more,
+      .finder button
+    ):active:not(:disabled) {
+    transform: scale(0.98);
+    box-shadow: none;
+    transition-duration: 90ms;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .app *,
+  .app *::before,
+  .app *::after {
+    animation: none !important;
+    transition: none !important;
+    scroll-behavior: auto !important;
+  }
 }

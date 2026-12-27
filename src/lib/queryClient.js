@@ -1,3 +1,4 @@
+import { firebaseReady } from "./firebase";
 import { QueryClient } from "@tanstack/react-query";
 
 export const queryClient = new QueryClient({
@@ -5,8 +6,21 @@ export const queryClient = new QueryClient({
     queries: {
       staleTime: 1000 * 60, // 1 min
       gcTime: 1000 * 60 * 5,
-      retry: 2,
+      retry: firebaseReady ? 2 : false,
       refetchOnWindowFocus: false,
     },
   },
 });
+
+export function invalidateProjects() {
+  return queryClient.invalidateQueries({
+    predicate: ({ queryKey }) =>
+      [
+        "project",
+        "projects",
+        "project-catalog",
+        "featured-projects",
+        "admin-projects",
+      ].includes(queryKey[0]),
+  });
+}

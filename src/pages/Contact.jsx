@@ -1,4 +1,9 @@
-import { useState } from "react";
+import { queryClient } from "../lib/queryClient";
+import { limits, prepareEnquiry } from "../utils/enquiry";
+import { firebaseReady } from "../lib/firebase";
+import { useSearchParams } from "react-router-dom";
+import PageHero from "../components/PageHero";
+import { useEffect, useState } from "react";
 import {
   FaClock,
   FaEnvelope,
@@ -10,7 +15,7 @@ import {
 
 import { siteData } from "../data/siteData";
 import { createContactMessage } from "../services/contactService";
-import contactHeroImage from "../assets/images/hero/hero-5.webp";
+import { lounge as contactHeroImage } from "../data/siteImages";
 import "./Contact.css";
 import SEO from "../components/SEO";
 const initialFormData = {
@@ -21,12 +26,19 @@ const initialFormData = {
   message: "",
 };
 
-const EXACT_MAP_EMBED_URL =
-  "https://www.google.com/maps/embed?pb=!1m14!1m8!1m3!1d230.04947992627862!2d90.3541297!3d22.6987977!3m2!1i1024!2i768!4f13.1!3m3!1m2!1s0x375535003869a627%3A0x9687cc538147fa67!2sIkram%20Real%20Estate%20Office!5e0!3m2!1sen!2sbd!4v1778663206377!5m2!1sen!2sbd";
-
 const Contact = () => {
-  const [formData, setFormData] = useState(initialFormData);
+  const [params] = useSearchParams();
+  const [formData, setFormData] = useState(() => ({
+    ...initialFormData,
+    subject: (params.get("project") || "").slice(0, limits.subject),
+  }));
   const [isSubmitting, setIsSubmitting] = useState(false);
+  const [waiting, setWaiting] = useState(false);
+  useEffect(() => {
+    if (!isSubmitting) return;
+    const timer = setTimeout(() => setWaiting(true), 10000);
+    return () => clearTimeout(timer);
+  }, [isSubmitting]);
   const [submitStatus, setSubmitStatus] = useState({ type: "", message: "" });
 
   const contactCards = [
@@ -76,18 +88,26 @@ const Contact = () => {
 
   const handleSubmit = async (event) => {
     event.preventDefault();
+    if (isSubmitting || !firebaseReady) return;
+    if (!navigator.onLine) {
+      setSubmitStatus({
+        type: "error",
+        message: "You are offline. Reconnect before sending your enquiry.",
+      });
+      return;
+    }
+    const result = prepareEnquiry(formData);
+    if (result.error) {
+      setSubmitStatus({ type: "error", message: result.error });
+      return;
+    }
+    setWaiting(false);
     setIsSubmitting(true);
     setSubmitStatus({ type: "", message: "" });
 
     try {
-      await createContactMessage({
-        name: formData.name.trim(),
-        email: formData.email.trim(),
-        phone: formData.phone.trim(),
-        subject: formData.subject.trim() || "Project Inquiry",
-        message: formData.message.trim(),
-        source: "website-contact-form",
-      });
+      await createContactMessage(result.data);
+      void queryClient.invalidateQueries({ queryKey: ["admin-messages"] });
 
       setSubmitStatus({
         type: "success",
@@ -96,7 +116,7 @@ const Contact = () => {
       });
 
       setFormData(initialFormData);
-    } catch (error) {
+    } catch {
       setSubmitStatus({
         type: "error",
         message:
@@ -114,43 +134,27 @@ const Contact = () => {
         description="Contact Ikram Real Estate for property information, project details, pricing, office location, and professional real estate guidance."
         path="/contact"
       />
-      <div className="contact-page">
-        <section className="contact-hero">
-          <div className="contact-hero__media">
-            <img
-              src={contactHeroImage}
-              alt="Contact Ikram Real Estate"
-              fetchPriority="high"
-              decoding="async"
-              width="1600"
-              height="1000"
-            />
-          </div>
-
-          <div className="contact-hero__overlay" />
-
-          <div className="container contact-hero__content">
-            <span className="contact-hero__eyebrow">Get In Touch</span>
-
-            <h1>Let’s Talk About Your Property Needs</h1>
-
-            <p>
-              Contact Ikram Real Estate for project information, property
-              guidance, pricing details, or a scheduled visit with our team.
-            </p>
-          </div>
-        </section>
+      <div className="property-page contact-page">
+        <PageHero
+          image={contactHeroImage}
+          label="Barisal office"
+          title="Contact"
+          accent="us"
+        >
+          Ask about availability, request a floor plan or arrange a site visit
+          with our team.
+        </PageHero>
 
         <section className="section contact-section">
           <div className="container contact-grid">
             <div className="contact-form-card">
-              <span className="eyebrow">Send Message</span>
+              <span className="eyebrow">Property enquiry</span>
 
-              <h2>Request property information</h2>
+              <h2>Send a message</h2>
 
               <p>
-                Fill out the form and our team will get back to you with the
-                right property information as soon as possible.
+                Include the project name or your preferred location. Fields
+                marked * are required.
               </p>
 
               <form className="contact-form" onSubmit={handleSubmit}>
@@ -159,6 +163,8 @@ const Contact = () => {
                     <label htmlFor="name">Full Name *</label>
                     <input
                       id="name"
+                      maxLength={limits.name}
+                      autoComplete="name"
                       name="name"
                       type="text"
                       value={formData.name}
@@ -172,6 +178,8 @@ const Contact = () => {
                     <label htmlFor="phone">Phone Number *</label>
                     <input
                       id="phone"
+                      maxLength={limits.phone}
+                      autoComplete="tel"
                       name="phone"
                       type="tel"
                       value={formData.phone}
@@ -187,6 +195,8 @@ const Contact = () => {
                     <label htmlFor="email">Email Address</label>
                     <input
                       id="email"
+                      maxLength={limits.email}
+                      autoComplete="email"
                       name="email"
                       type="email"
                       value={formData.email}
@@ -199,6 +209,7 @@ const Contact = () => {
                     <label htmlFor="subject">Subject</label>
                     <input
                       id="subject"
+                      maxLength={limits.subject}
                       name="subject"
                       type="text"
                       value={formData.subject}
@@ -212,6 +223,7 @@ const Contact = () => {
                   <label htmlFor="message">Message *</label>
                   <textarea
                     id="message"
+                    maxLength={limits.message}
                     name="message"
                     rows="6"
                     value={formData.message}
@@ -221,8 +233,23 @@ const Contact = () => {
                   />
                 </div>
 
+                {waiting && isSubmitting && (
+                  <p role="status">
+                    Waiting for confirmation. Check your connection and keep
+                    this page open. For urgent enquiries, please call us.
+                  </p>
+                )}
+                {!firebaseReady && (
+                  <p role="status">
+                    Online enquiries are unavailable. Please call us or use
+                    WhatsApp.
+                  </p>
+                )}
                 {submitStatus.message && (
-                  <div className={`submit-message ${submitStatus.type}`}>
+                  <div
+                    role="status"
+                    className={`submit-message ${submitStatus.type}`}
+                  >
                     {submitStatus.message}
                   </div>
                 )}
@@ -230,7 +257,7 @@ const Contact = () => {
                 <button
                   type="submit"
                   className="submit-button"
-                  disabled={isSubmitting}
+                  disabled={isSubmitting || !firebaseReady}
                 >
                   {isSubmitting ? (
                     <span>Sending...</span>
@@ -246,14 +273,9 @@ const Contact = () => {
 
             <aside className="contact-sidebar">
               <div className="contact-info-panel">
-                <span className="eyebrow">Contact Information</span>
+                <span className="eyebrow">Contact details</span>
 
-                <h2>Reach our team directly</h2>
-
-                <p>
-                  We are available to answer your questions, schedule visits,
-                  and guide you through available property options.
-                </p>
+                <h2>Barisal office</h2>
 
                 <div className="contact-info-list">
                   {contactCards.map((card) => (
@@ -289,31 +311,30 @@ const Contact = () => {
 
                 <h3>Office Hours</h3>
 
-                <p>Saturday - Thursday</p>
-                <strong>10:00 AM - 7:00 PM</strong>
+                <p>{siteData.contact.officeDays}</p>
+                <strong>{siteData.contact.officeHours}</strong>
 
-                <span>Friday: Closed</span>
-              </div>
-
-              <div className="contact-map-card contact-map-card--embed">
-                <div className="contact-map-card__header">
-                  <FaMapMarkerAlt aria-hidden="true" />
-
-                  <div>
-                    <h3>Office Location</h3>
-                    <p>{siteData.contact.address}</p>
-                  </div>
-                </div>
-
-                <iframe
-                  title="Ikram Real Estate office location"
-                  src={EXACT_MAP_EMBED_URL}
-                  loading="lazy"
-                  referrerPolicy="no-referrer-when-downgrade"
-                  allowFullScreen
-                />
+                <span>{siteData.contact.officeClosed}: Closed</span>
               </div>
             </aside>
+            <div className="contact-map-card contact-map-card--embed">
+              <div className="contact-map-card__header">
+                <FaMapMarkerAlt aria-hidden="true" />
+
+                <div>
+                  <h3>Office Location</h3>
+                  <p>{siteData.contact.address}</p>
+                </div>
+              </div>
+
+              <iframe
+                title="Ikram Real Estate office location"
+                src={siteData.contact.mapEmbedUrl}
+                loading="lazy"
+                referrerPolicy="no-referrer-when-downgrade"
+                allowFullScreen
+              />
+            </div>
           </div>
         </section>
       </div>

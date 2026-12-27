@@ -1,138 +1,125 @@
-import { useState } from "react";
-import { NavLink, Outlet, useNavigate } from "react-router-dom";
+import { createElement, useEffect, useRef } from "react";
+import { NavLink, Outlet, useNavigate, useLocation } from "react-router-dom";
 import {
-  FaBars,
-  FaBuilding,
-  FaHome,
-  FaImages,
-  FaInbox,
-  FaSignOutAlt,
-  FaTachometerAlt,
-  FaTimes,
-} from "react-icons/fa";
-
-import { useAuth } from "../../context/AuthContext";
+  FiGrid,
+  FiHome,
+  FiImage,
+  FiInbox,
+  FiLogOut,
+  FiMenu,
+  FiX,
+  FiArrowUpRight,
+} from "react-icons/fi";
+import { useAuth } from "../../context/useAuth";
+import logo from "../../assets/images/logo.png";
 import "./AdminLayout.css";
 
-const adminLinks = [
-  {
-    label: "Dashboard",
-    path: "/admin/dashboard",
-    icon: <FaTachometerAlt />,
-  },
-  {
-    label: "Projects",
-    path: "/admin/projects",
-    icon: <FaBuilding />,
-  },
-  {
-    label: "Gallery",
-    path: "/admin/gallery",
-    icon: <FaImages />,
-  },
-  {
-    label: "Messages",
-    path: "/admin/messages",
-    icon: <FaInbox />,
-  },
+const links = [
+  ["Dashboard", "/admin/dashboard", FiGrid],
+  ["Projects", "/admin/projects", FiHome],
+  ["Gallery", "/admin/gallery", FiImage],
+  ["Messages", "/admin/messages", FiInbox],
 ];
 
-const AdminLayout = () => {
-  const navigate = useNavigate();
+function Sidebar({ onClose, onLogout }) {
+  return (
+    <aside className="admin-sidebar">
+      <div className="admin-sidebar__brand">
+        <img src={logo} width="46" height="40" alt="" />
+        <div>
+          IKRAM<small>REAL ESTATE</small>
+        </div>
+        {onClose && (
+          <button onClick={onClose} aria-label="Close admin menu">
+            <FiX />
+          </button>
+        )}
+      </div>
+      <nav aria-label="Admin navigation">
+        {links.map(([name, path, Icon]) => (
+          <NavLink
+            key={path}
+            onClick={onClose}
+            to={path}
+            className={({ isActive }) =>
+              "admin-sidebar__link" + (isActive ? " is-active" : "")
+            }
+          >
+            {createElement(Icon,{"aria-hidden":true})}
+            {name}
+          </NavLink>
+        ))}
+      </nav>
+      <div className="admin-sidebar__bottom">
+        <NavLink to="/" className="admin-sidebar__link" onClick={onClose}>
+          <FiArrowUpRight />
+          View website
+        </NavLink>
+        <button className="admin-sidebar__link" onClick={onLogout}>
+          <FiLogOut />
+          Sign out
+        </button>
+      </div>
+    </aside>
+  );
+}
+export default function AdminLayout() {
   const { currentUser, logout } = useAuth();
-  const [isSidebarOpen, setIsSidebarOpen] = useState(false);
-
-  const closeSidebar = () => setIsSidebarOpen(false);
-  const toggleSidebar = () => setIsSidebarOpen((current) => !current);
-
-  const handleLogout = async () => {
+  const drawer = useRef(null);
+  const navigate = useNavigate();
+  const { pathname } = useLocation();
+  const title =
+    links.find(([, path]) => pathname.startsWith(path))?.[0] || "Dashboard";
+  const close = () => drawer.current?.close();
+  const signOut = async () => {
+    close();
     await logout();
     navigate("/admin/login", { replace: true });
   };
-
+  useEffect(() => {
+    const wide = window.matchMedia("(min-width: 961px)");
+    wide.addEventListener("change", close);
+    return () => wide.removeEventListener("change", close);
+  }, []);
   return (
-    <main className="admin-layout">
-      <header className="admin-mobile-header">
-        <button
-          type="button"
-          className="admin-mobile-header__toggle"
-          onClick={toggleSidebar}
-          aria-label={isSidebarOpen ? "Close admin menu" : "Open admin menu"}
-        >
-          {isSidebarOpen ? <FaTimes /> : <FaBars />}
-        </button>
-
-        <div className="admin-mobile-header__brand">
-          <span>Ikram</span>
-          <strong>Admin Panel</strong>
-        </div>
-      </header>
-
-      <button
-        type="button"
-        className={`admin-sidebar-backdrop ${isSidebarOpen ? "is-visible" : ""}`}
-        onClick={closeSidebar}
-        aria-label="Close admin menu"
-      />
-
-      <aside className={`admin-sidebar ${isSidebarOpen ? "is-open" : ""}`}>
-        <div className="admin-sidebar__brand">
-          <span>Ikram</span>
-          <strong>Admin Panel</strong>
-        </div>
-
-        <nav className="admin-sidebar__nav" aria-label="Admin navigation">
-          {adminLinks.map((link) => (
-            <NavLink
-              key={link.path}
-              to={link.path}
-              onClick={closeSidebar}
-              className={({ isActive }) =>
-                isActive
-                  ? "admin-sidebar__link is-active"
-                  : "admin-sidebar__link"
-              }
-            >
-              {link.icon}
-              <span>{link.label}</span>
-            </NavLink>
-          ))}
-        </nav>
-
-        <div className="admin-sidebar__bottom">
-          <NavLink
-            to="/"
-            className="admin-sidebar__link"
-            onClick={closeSidebar}
-          >
-            <FaHome />
-            <span>View Website</span>
-          </NavLink>
-
-          <button type="button" onClick={handleLogout}>
-            <FaSignOutAlt />
-            <span>Logout</span>
-          </button>
-        </div>
-      </aside>
-
+    <div className="admin-layout">
+      <Sidebar onLogout={signOut} />
+      <dialog
+        className="admin-drawer"
+        ref={drawer}
+        aria-label="Admin navigation"
+        onClick={(e) => {
+          if (e.target === drawer.current) close();
+        }}
+      >
+        <Sidebar onLogout={signOut} onClose={close} />
+      </dialog>
       <section className="admin-main">
         <header className="admin-topbar">
-          <div>
-            <span>Signed in as</span>
-            <strong>{currentUser?.email}</strong>
-          </div>
-
-          <button type="button" onClick={handleLogout}>
-            <FaSignOutAlt />
-            Logout
+          <button
+            className="admin-mobile-header__toggle"
+            onClick={() => drawer.current.showModal()}
+            aria-haspopup="dialog"
+            aria-label="Open admin menu"
+          >
+            <FiMenu />
           </button>
+          <div className="admin-path">
+            <span>Admin</span>
+            <b aria-hidden="true">/</b>
+            {title}
+          </div>
+          <div className="admin-account">
+            <span title={currentUser?.email}>
+              {currentUser?.email || "Administrator"}
+            </span>
+            <b aria-hidden="true">
+              {currentUser?.email?.charAt(0).toUpperCase() || "A"}
+            </b>
+          </div>
         </header>
-
         <Outlet />
       </section>
-    </main>
+    </div>
   );
-};
-
-export default AdminLayout;
+}

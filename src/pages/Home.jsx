@@ -1,460 +1,519 @@
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useRef, useState, createElement } from "react";
 import { Link } from "react-router-dom";
 import { useQuery } from "@tanstack/react-query";
 import {
-  FaArrowRight,
-  FaAward,
-  FaBuilding,
-  FaCheckCircle,
-  FaHandshake,
-  FaMapMarkerAlt,
-  FaPhoneAlt,
-  FaShieldAlt,
-} from "react-icons/fa";
+  FiArrowLeft,
+  FiArrowRight,
+  FiArrowUpRight,
+  FiMapPin,
+  FiChevronDown,
+  FiPhone,
+  FiPause,
+  FiPlay,
+  FiSearch,
+  FiPlus,
+  FiHome,
+  FiLayers,
+  FiX,
+} from "react-icons/fi";
 import SEO from "../components/SEO";
 import { createLocalBusinessSchema } from "../utils/seoSchemas";
 import { heroSlides } from "../data/heroData";
 import { siteData } from "../data/siteData";
 import {
-  featuredProjects as fallbackFeaturedProjects,
-  homeServices,
-} from "../data/projectsData";
-import { getFeaturedProjects } from "../services/projectService";
-import { buildCloudinaryUrl, isCloudinaryUrl } from "../utils/cloudinaryUrl";
-
-import companyImage from "../assets/images/company.webp";
+  getFeaturedProjects,
+  getProjectCatalog,
+} from "../services/projectService";
+import {
+  twilight,
+  daylight,
+  exterior,
+  keys,
+  office,
+  lounge,
+  model,
+} from "../data/siteImages";
+import PropertyImage from "../components/PropertyImage";
+import { CardSkeletons } from "../components/Loading";
 import "./Home.css";
 
-const SLIDE_INTERVAL = 5500;
+const slides = [
+  {
+    image: twilight,
+    alt: "Concept rendering of a bronze and stone apartment building at sunset",
+  },
+  {
+    image: daylight,
+    alt: "Architectural concept of a sunlit apartment building with rooftop gardens",
+  },
+  { image: exterior, alt: "Apartment exterior concept at dusk" },
+  ...heroSlides,
+];
 
-const buildSrcSet = (url, widths = [480, 800, 1200, 1600]) =>
-  widths
-    .map((width) => `${buildCloudinaryUrl(url, { width })} ${width}w`)
-    .join(", ");
+const slideDelay = 6000;
 
-const getProjectImage = (project) => {
-  return project.coverImage || project.image || project.images?.[0]?.url || "";
-};
+function Hero() {
+  const hero = useRef(null);
+  const [visible, setVisible] = useState(true);
+  const [ready, setReady] = useState(null);
+  const [{ slide, previous }, setScene] = useState({
+    slide: 0,
+    previous: null,
+  });
+  const [paused, setPaused] = useState(
+    () => window.matchMedia("(prefers-reduced-motion: reduce)").matches,
+  );
+  function move(step) {
+    setScene(({ slide }) => ({
+      previous: slide,
+      slide: (slide + step + slides.length) % slides.length,
+    }));
+  }
+  useEffect(() => {
+    let onScreen = true;
+    const update = () => setVisible(onScreen && !document.hidden);
+    const observer = new IntersectionObserver(([entry]) => {
+      onScreen = entry.isIntersecting;
+      update();
+    });
+    observer.observe(hero.current);
+    document.addEventListener("visibilitychange", update);
+    return () => {
+      observer.disconnect();
+      document.removeEventListener("visibilitychange", update);
+    };
+  }, []);
+  useEffect(() => {
+    if (paused || !visible || ready !== slide) return;
+    const preload = window.setTimeout(() => {
+      if (navigator.connection?.saveData) return;
+      const next = new Image();
+      const image = slides[(slide + 1) % slides.length].image;
+      next.fetchPriority = "low";
+      next.sizes = image.sizes;
+      next.srcset = image.srcSet;
+      next.src = image.src;
+    }, slideDelay / 2);
+    const timer = window.setTimeout(() => move(1), slideDelay);
+    return () => {
+      window.clearTimeout(timer);
+      window.clearTimeout(preload);
+    };
+  }, [paused, slide, visible, ready]);
+  return (
+    <section className="estate-hero" aria-label="Property showcase" ref={hero}>
+      {previous !== null && (
+        <img
+          key={previous}
+          className="estate-scene"
+          {...slides[previous].image}
+          alt=""
+        />
+      )}
+      <img
+        key={slide}
+        className={
+          previous === null || ready !== slide
+            ? "estate-scene"
+            : "estate-scene scene-enter"
+        }
+        {...slides[slide].image}
+        style={{ opacity: ready === slide ? 1 : 0 }}
+        onLoad={(event) => {
+          hero.current?.style.setProperty(
+            "--scene",
+            'url("' + event.currentTarget.currentSrc + '")',
+          );
+          setReady(slide);
+        }}
+        onError={() => setReady(slide)}
+        alt={slides[slide].alt}
+        fetchPriority="high"
+      />
+      <div className="estate-wrap">
+        <div className="estate-label">Barisal, Bangladesh</div>
+        <h1>
+          Homes &amp;
+          <br />
+          <em>workspaces.</em>
+        </h1>
+        <p>
+          Compare apartments and commercial properties by location, floor area
+          and price. Schedule a visit with our Barisal team.
+        </p>
+        <div className="hero-links">
+          <Link to="/projects">
+            Explore projects <FiArrowRight />
+          </Link>
+          <Link to="/contact">
+            Schedule a visit <FiArrowUpRight />
+          </Link>
+        </div>
+      </div>
+      <div className="estate-controls">
+        <span aria-live={paused ? "polite" : "off"}>
+          {String(slide + 1).padStart(2, "0")}{" "}
+          <i
+            style={{ "--progress": ((slide + 1) / slides.length) * 100 + "%" }}
+          />{" "}
+          {String(slides.length).padStart(2, "0")}
+        </span>
+        <button
+          aria-label={paused ? "Play slideshow" : "Pause slideshow"}
+          onClick={() => setPaused((value) => !value)}
+        >
+          {paused ? <FiPlay /> : <FiPause />}
+        </button>
+        <button aria-label="Previous image" onClick={() => move(-1)}>
+          <FiArrowLeft />
+        </button>
+        <button aria-label="Next image" onClick={() => move(1)}>
+          <FiArrowRight />
+        </button>
+      </div>
+    </section>
+  );
+}
 
-const Home = () => {
-  const [activeSlide, setActiveSlide] = useState(0);
+const fields = [
+  ["location", "Location", "All locations", FiMapPin],
+  ["type", "Property type", "All types", FiHome],
+  ["status", "Project status", "Any status", FiLayers],
+];
 
-  const { data: featuredFromDb } = useQuery({
+function Portfolio() {
+  const [started, setStarted] = useState(false);
+  const loadCatalog = () => setStarted(true);
+  const featured = useQuery({
     queryKey: ["featured-projects"],
     queryFn: () => getFeaturedProjects(3),
   });
+  const catalog = useQuery({
+    queryKey: ["project-catalog"],
+    queryFn: getProjectCatalog,
+    enabled: started,
+  });
+  const projects = catalog.data ?? featured.data ?? [];
 
-  const featuredProjects =
-    featuredFromDb?.length > 0 ? featuredFromDb : fallbackFeaturedProjects;
-
-  const currentSlide = heroSlides[activeSlide] ?? heroSlides[0];
-
-  const serviceIcons = useMemo(
-    () => [FaShieldAlt, FaMapMarkerAlt, FaHandshake, FaCheckCircle],
-    [],
-  );
-
-  useEffect(() => {
-    if (heroSlides.length <= 1) return undefined;
-
-    const prefersReducedMotion = window.matchMedia(
-      "(prefers-reduced-motion: reduce)",
-    ).matches;
-
-    if (prefersReducedMotion) return undefined;
-
-    const sliderTimer = window.setInterval(() => {
-      setActiveSlide((current) => (current + 1) % heroSlides.length);
-    }, SLIDE_INTERVAL);
-
-    return () => window.clearInterval(sliderTimer);
-  }, []);
-
-  useEffect(() => {
-    if (heroSlides.length <= 1) return;
-
-    const nextSlideIndex = (activeSlide + 1) % heroSlides.length;
-    const nextSlide = heroSlides[nextSlideIndex];
-
-    if (!nextSlide?.image) return;
-
-    const nextImage = new Image();
-    nextImage.src = nextSlide.image;
-  }, [activeSlide]);
-
-  const handleSlideChange = (index) => {
-    setActiveSlide(index);
-  };
-
-  const heroImageUrl = currentSlide?.image || "";
-  const heroIsCloudinary = isCloudinaryUrl(heroImageUrl);
-
-  const companyIsCloudinary = isCloudinaryUrl(companyImage);
-
+  const [filters, setFilters] = useState(null);
+  const [limit, setLimit] = useState(6);
+  const results = useRef(null);
+  const matches = filters
+    ? projects.filter((project) =>
+        fields.every(([key]) => !filters[key] || project[key] === filters[key]),
+      )
+    : projects.slice(0, 3);
+  const source = filters ? catalog : featured;
+  const pending = source.isPending;
+  function search(event) {
+    event.preventDefault();
+    loadCatalog();
+    setFilters(Object.fromEntries(new FormData(event.currentTarget)));
+    setLimit(6);
+    results.current.scrollIntoView({ block: "start" });
+  }
   return (
     <>
-      <SEO
-        description="Ikram Real Estate helps families, investors, and businesses find reliable residential and commercial properties with trusted property guidance."
-        path="/"
-        structuredData={createLocalBusinessSchema()}
-      />
-      <section
-        className="home-hero"
-        aria-label="Ikram Real Estate hero section"
+      <form
+        id="project-finder"
+        className="estate-wrap finder"
+        onFocus={loadCatalog}
+        onPointerDown={loadCatalog}
+        onSubmit={search}
+        onReset={() => setFilters(null)}
       >
-        <div className="home-hero__media">
-          <img
-            key={currentSlide.id}
-            src={
-              heroIsCloudinary
-                ? buildCloudinaryUrl(heroImageUrl, { width: 1600 })
-                : heroImageUrl
-            }
-            srcSet={
-              heroIsCloudinary
-                ? buildSrcSet(heroImageUrl, [800, 1200, 1600, 2000])
-                : undefined
-            }
-            sizes={
-              heroIsCloudinary ? "(max-width: 768px) 100vw, 1600px" : undefined
-            }
-            alt={currentSlide.alt}
-            fetchPriority={activeSlide === 0 ? "high" : "auto"}
-            decoding="async"
-            width="1600"
-            height="1000"
-          />
+        {fields.map(([key, label, placeholder, Icon]) => (
+          <label key={key}>
+            {createElement(Icon)}
+            <span>{label}</span>
+            <select name={key} aria-label={label}>
+              <option value="">{placeholder}</option>
+              {[...new Set(projects.map((p) => p[key]).filter(Boolean))]
+                .sort()
+                .map((value) => (
+                  <option key={value} value={value}>
+                    {value.charAt(0).toUpperCase() + value.slice(1)}
+                  </option>
+                ))}
+            </select>
+            <FiChevronDown />
+          </label>
+        ))}
+        <button>
+          <FiSearch />
+          Search projects
+        </button>
+      </form>
+      <section className="estate-wrap estate-projects" ref={results}>
+        <div className="estate-heading">
+          <h2 aria-live="polite">
+            {!filters
+              ? "Featured projects"
+              : pending
+                ? "Searching…"
+                : source.isError
+                  ? "Search unavailable"
+                  : matches.length +
+                    " project" +
+                    (matches.length === 1 ? "" : "s") +
+                    " found"}
+          </h2>
+          {filters ? (
+            <button form="project-finder" type="reset">
+              Clear filters <FiX />
+            </button>
+          ) : (
+            <Link to="/projects">
+              View all projects <FiArrowRight />
+            </Link>
+          )}
         </div>
-
-        <div className="home-hero__overlay" />
-
-        <div className="container home-hero__container">
-          <div className="home-hero__content">
-            <span className="home-hero__eyebrow">
-              Trusted Real Estate Partner
-            </span>
-
-            <h1>Find Your Perfect Property With Confidence</h1>
-
-            <p>
-              Ikram Real Estate helps families, investors, and businesses
-              discover reliable residential and commercial properties with clear
-              guidance and trusted support.
-            </p>
-
-            <div className="home-hero__actions">
-              <Link to="/projects" className="btn btn-primary">
-                Explore Projects
-                <FaArrowRight aria-hidden="true" />
-              </Link>
-
-              <Link to="/contact" className="btn btn-secondary">
-                Contact Us
-              </Link>
-            </div>
-
-            <div className="home-hero__stats" aria-label="Company statistics">
-              {siteData.stats.map((stat) => (
-                <div className="home-hero__stat" key={stat.label}>
-                  <strong>{stat.value}</strong>
-                  <span>{stat.label}</span>
-                </div>
+        {pending && <CardSkeletons home />}
+        {source.isError && (
+          <p role="alert">
+            Listings are unavailable at the moment.{" "}
+            <Link to="/contact">Contact our office ↗</Link>
+          </p>
+        )}
+        {!pending && !source.isError && (
+          <>
+            {!matches.length && (
+              <p>
+                {filters
+                  ? "Try a different location, property type or project status."
+                  : "No projects published yet."}
+              </p>
+            )}
+            <div className="estate-grid">
+              {matches.slice(0, limit).map((project) => (
+                <Listing key={project.id} project={project} />
               ))}
             </div>
-          </div>
-        </div>
-
-        {heroSlides.length > 1 && (
-          <div className="home-hero__slider" aria-label="Hero image slider">
-            {heroSlides.map((slide, index) => (
+            {matches.length > limit && (
               <button
-                type="button"
-                key={slide.id}
-                className={
-                  activeSlide === index
-                    ? "home-hero__slider-dot is-active"
-                    : "home-hero__slider-dot"
-                }
-                onClick={() => handleSlideChange(index)}
-                aria-label={`Show hero image ${index + 1}`}
-                aria-pressed={activeSlide === index}
-              />
-            ))}
-          </div>
+                className="estate-more"
+                onClick={() => setLimit(limit + 6)}
+              >
+                Show more projects
+              </button>
+            )}
+          </>
         )}
-      </section>
-
-      <section className="section home-about-preview">
-        <div className="container home-about-preview__grid">
-          <div className="home-about-preview__visual">
-            <div className="home-about-preview__image">
-              <img
-                src={
-                  companyIsCloudinary
-                    ? buildCloudinaryUrl(companyImage, { width: 1000 })
-                    : companyImage
-                }
-                srcSet={
-                  companyIsCloudinary
-                    ? buildSrcSet(companyImage, [600, 800, 1000, 1200])
-                    : undefined
-                }
-                sizes={
-                  companyIsCloudinary
-                    ? "(max-width: 768px) 90vw, 500px"
-                    : undefined
-                }
-                alt="Ikram Real Estate corporate office"
-                loading="lazy"
-                decoding="async"
-                width="1000"
-                height="750"
-              />
-            </div>
-
-            <div className="home-about-preview__experience">
-              <strong>15+</strong>
-              <span>Years of Trusted Service</span>
-            </div>
-
-            <div className="home-about-preview__badge">
-              <FaBuilding aria-hidden="true" />
-              <span>Registered Real Estate Company</span>
-            </div>
-          </div>
-
-          <div className="home-about-preview__content">
-            <span className="eyebrow">About Ikram Real Estate</span>
-
-            <h2 className="section-title">
-              Reliable property guidance for confident decisions.
-            </h2>
-
-            <p>
-              Ikram Real Estate provides professional property support for
-              families, investors, and businesses looking for quality
-              residential and commercial spaces. We focus on clear
-              communication, practical locations, and long-term client value.
-            </p>
-
-            <div className="home-about-preview__features">
-              <article>
-                <div className="home-about-preview__feature-icon">
-                  <FaShieldAlt aria-hidden="true" />
-                </div>
-
-                <div>
-                  <h3>Verified Property Guidance</h3>
-                  <p>
-                    We help clients review important project details clearly
-                    before making an investment decision.
-                  </p>
-                </div>
-              </article>
-
-              <article>
-                <div className="home-about-preview__feature-icon">
-                  <FaHandshake aria-hidden="true" />
-                </div>
-
-                <div>
-                  <h3>Transparent Communication</h3>
-                  <p>
-                    From first inquiry to handover, our team keeps the process
-                    simple, honest, and professional.
-                  </p>
-                </div>
-              </article>
-
-              <article>
-                <div className="home-about-preview__feature-icon">
-                  <FaAward aria-hidden="true" />
-                </div>
-
-                <div>
-                  <h3>Client-First Service</h3>
-                  <p>
-                    We prioritize trust, location value, construction quality,
-                    and long-term customer satisfaction.
-                  </p>
-                </div>
-              </article>
-            </div>
-
-            <Link to="/about" className="home-about-preview__link">
-              Learn More About Us
-              <FaArrowRight aria-hidden="true" />
-            </Link>
-          </div>
-        </div>
-      </section>
-
-      <section className="section home-projects">
-        <div className="container">
-          <div className="section-header">
-            <span className="eyebrow">Featured Projects</span>
-
-            <h2 className="section-title">Explore selected properties</h2>
-
-            <p className="section-description">
-              Discover residential and commercial projects designed for modern
-              lifestyles, practical locations, and long-term value.
-            </p>
-          </div>
-
-          <div className="home-projects__grid">
-            {featuredProjects.map((project) => {
-              const imageUrl = getProjectImage(project);
-              const isCloud = isCloudinaryUrl(imageUrl);
-
-              return (
-                <article className="home-project-card" key={project.id}>
-                  <div className="home-project-card__image">
-                    <img
-                      src={
-                        isCloud
-                          ? buildCloudinaryUrl(imageUrl, { width: 800 })
-                          : imageUrl
-                      }
-                      srcSet={
-                        isCloud
-                          ? buildSrcSet(imageUrl, [400, 600, 800, 1200])
-                          : undefined
-                      }
-                      sizes={
-                        isCloud
-                          ? "(max-width: 600px) 90vw, (max-width: 1200px) 45vw, 600px"
-                          : undefined
-                      }
-                      alt={`${project.title} property project`}
-                      loading="lazy"
-                      decoding="async"
-                      width="800"
-                      height="600"
-                    />
-
-                    <span className="home-project-card__status">
-                      {project.statusText || project.status}
-                    </span>
-                  </div>
-
-                  <div className="home-project-card__body">
-                    <p className="home-project-card__location">
-                      <FaMapMarkerAlt aria-hidden="true" />
-                      <span>{project.location}</span>
-                    </p>
-
-                    <h3>{project.title}</h3>
-
-                    <p className="home-project-card__description">
-                      {project.description}
-                    </p>
-
-                    <div
-                      className="home-project-card__meta"
-                      aria-label={`${project.title} project details`}
-                    >
-                      <div>
-                        <span>Type</span>
-                        <strong>{project.type || "Property"}</strong>
-                      </div>
-
-                      <div>
-                        <span>Size</span>
-                        <strong>{project.size || "On request"}</strong>
-                      </div>
-
-                      <div>
-                        <span>Price</span>
-                        <strong>{project.price || "Contact"}</strong>
-                      </div>
-                    </div>
-
-                    <Link
-                      to={`/projects/${project.slug}`}
-                      className="home-project-card__link"
-                    >
-                      View Details
-                      <FaArrowRight aria-hidden="true" />
-                    </Link>
-                  </div>
-                </article>
-              );
-            })}
-          </div>
-
-          <div className="home-projects__footer">
-            <Link to="/projects" className="btn btn-primary">
-              View All Projects
-              <FaArrowRight aria-hidden="true" />
-            </Link>
-          </div>
-        </div>
-      </section>
-
-      <section className="section home-why">
-        <div className="container">
-          <div className="section-header">
-            <span className="eyebrow">Why Choose Us</span>
-
-            <h2 className="section-title">Built around trust and quality</h2>
-
-            <p className="section-description">
-              We focus on the details that matter most to real clients:
-              reliability, location, transparent information, and professional
-              support.
-            </p>
-          </div>
-
-          <div className="home-why__grid">
-            {homeServices.map((service, index) => {
-              const Icon = serviceIcons[index % serviceIcons.length];
-
-              return (
-                <article className="home-why-card" key={service.title}>
-                  <div className="home-why-card__icon">
-                    <Icon aria-hidden="true" />
-                  </div>
-
-                  <span>{String(index + 1).padStart(2, "0")}</span>
-
-                  <h3>{service.title}</h3>
-
-                  <p>{service.description}</p>
-                </article>
-              );
-            })}
-          </div>
-        </div>
-      </section>
-
-      <section className="home-cta">
-        <div className="container home-cta__inner">
-          <div className="home-cta__content">
-            <span className="eyebrow">Ready to Talk?</span>
-
-            <h2>Looking for your next property?</h2>
-
-            <p>
-              Contact our team today and get professional guidance for your
-              property needs.
-            </p>
-          </div>
-
-          <div className="home-cta__actions">
-            <a href={siteData.contact.phoneHref} className="btn btn-primary">
-              <FaPhoneAlt aria-hidden="true" />
-              Call Now
-            </a>
-
-            <Link to="/contact" className="btn btn-secondary">
-              Send Message
-            </Link>
-          </div>
-        </div>
       </section>
     </>
   );
-};
+}
 
-export default Home;
+function Listing({ project }) {
+  const image = project.coverImage || project.image || project.images?.[0]?.url;
+
+  return (
+    <article className="estate-listing">
+      <div>
+        <PropertyImage
+          src={image}
+          alt=""
+          sizes="(max-width:760px) 88vw, (min-width:1550px) 440px, 29vw"
+        />
+        <span className="estate-status">
+          {project.statusText || project.status}
+        </span>
+      </div>
+      <h3>{project.title}</h3>
+      <p>
+        <FiMapPin aria-hidden="true" />
+        {project.location}
+      </p>
+      <dl>
+        <div>
+          <dt>Type</dt>
+          <dd>{project.type || "On request"}</dd>
+        </div>
+        <div>
+          <dt>Area</dt>
+          <dd>{project.size || "On request"}</dd>
+        </div>
+        <div>
+          <dt>Price</dt>
+          <dd>{project.price || "On request"}</dd>
+        </div>
+      </dl>
+      <Link
+        className="listing-cta"
+        to={"/projects/" + project.slug}
+        aria-label={"View project: " + project.title}
+      >
+        View project <FiArrowUpRight aria-hidden="true" />
+      </Link>
+    </article>
+  );
+}
+
+function Office() {
+  const { contact } = siteData;
+  return (
+    <section className="office" aria-labelledby="office-title">
+      <div className="estate-wrap office-layout">
+        <div className="office-info">
+          <h2 id="office-title">Our Barisal office</h2>
+          <p>
+            Bring your shortlist to the office. We can review floor plans
+            together and arrange visits to the properties you’d like to see.
+          </p>
+          <dl>
+            <div>
+              <dt>{contact.officeDays}</dt>
+              <dd>{contact.officeHours}</dd>
+            </div>
+            <div>
+              <dt>{contact.officeClosed}</dt>
+              <dd>Closed</dd>
+            </div>
+          </dl>
+          <div className="office-links">
+            <Link to="/contact">
+              Contact Us <FiArrowUpRight aria-hidden="true" />
+            </Link>
+          </div>
+        </div>
+        <div className="office-view">
+          <img
+            loading="lazy"
+            {...office}
+            fetchPriority="low"
+            alt="Ikram Real Estate corporate office in Barisal"
+          />
+        </div>
+      </div>
+    </section>
+  );
+}
+
+const questions = [
+  [
+    "How do I arrange a site visit?",
+    "Call or message us with the project name and a preferred date. Our team will confirm the time and meeting point with you.",
+  ],
+  [
+    "Can I compare floor plans?",
+    "Tell us which projects you’re considering and how much space you need. Ask for available layouts, room dimensions, balcony orientation and parking details.",
+  ],
+  [
+    "What does the listed price include?",
+    "Prices can vary by unit and floor. Request a written breakdown for your preferred unit, including parking, utilities and any additional charges.",
+  ],
+  [
+    "When will my apartment be ready?",
+    "Check the project details for the expected completion date. Contact us for the latest construction update and the handover schedule for your unit.",
+  ],
+];
+
+function VisitGuide() {
+  return (
+    <section className="estate-wrap visit-guide">
+      <div>
+        <h2>Property questions</h2>
+        <a
+          className="estate-text-link"
+          href={siteData.contact.whatsappHref}
+          target="_blank"
+          rel="noreferrer"
+        >
+          Ask on WhatsApp <FiArrowUpRight />
+        </a>
+        <img
+          className="visit-guide__photo"
+          {...keys}
+          fetchPriority="low"
+          alt=""
+          loading="lazy"
+          decoding="async"
+        />
+      </div>
+      <div>
+        {questions.map(([question, answer]) => (
+          <details key={question} name="visit-guide">
+            <summary>
+              {question}
+              <FiPlus />
+            </summary>
+            <p>{answer}</p>
+          </details>
+        ))}
+      </div>
+    </section>
+  );
+}
+
+export default function Home() {
+  return (
+    <div className="estate">
+      <SEO
+        path="/"
+        structuredData={createLocalBusinessSchema()}
+        description="Explore residential and commercial properties in Barisal with Ikram Real Estate."
+      />
+      <Hero />
+      <Portfolio />
+
+      <section className="estate-wrap estate-about">
+        <div className="model-frame">
+          <img
+            loading="lazy"
+            {...model}
+            fetchPriority="low"
+            alt="Illustration of an architectural model on a drafting table"
+          />
+        </div>
+        <div>
+          <h2>Ikram Real Estate</h2>
+          <p>
+            Our team is based in Barisal. We help families and business owners
+            compare properties, from a first apartment to a new shopfront.
+          </p>
+          <p>
+            When you visit, we can walk the route to your building, check where
+            the afternoon sun falls and show you how much of the floor plan you
+            can use.
+          </p>
+          <dl className="estate-stats">
+            {siteData.stats.map(({ value, label }) => (
+              <div key={label}>
+                <dt>{label}</dt>
+                <dd>{value}</dd>
+              </div>
+            ))}
+          </dl>
+          <Link to="/about">
+            About the company <FiArrowRight />
+          </Link>
+        </div>
+      </section>
+      <Office />
+      <VisitGuide />
+      <section className="estate-contact">
+        <img
+          loading="lazy"
+          {...lounge}
+          fetchPriority="low"
+          alt="Concept of a living room overlooking the river at sunset"
+        />
+        <div className="estate-wrap">
+          <h2>Arrange a site visit</h2>
+          <p>
+            Share a project name and a time that works for you. Our Barisal team
+            will arrange a visit.
+          </p>
+          <div className="estate-actions">
+            <Link to="/contact">
+              Request a visit <FiArrowUpRight />
+            </Link>
+            <a href={siteData.contact.phoneHref}>
+              <FiPhone /> Call us
+            </a>
+          </div>
+        </div>
+      </section>
+    </div>
+  );
+}

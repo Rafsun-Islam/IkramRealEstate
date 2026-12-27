@@ -3,7 +3,7 @@ import {
   collection,
   deleteDoc,
   doc,
-  getDocs,
+  getDocsFromServer,
   orderBy,
   query,
   serverTimestamp,
@@ -11,12 +11,12 @@ import {
   startAfter,
   limit as firestoreLimit,
 } from "firebase/firestore";
-import { db } from "../lib/firebase";
+import { database } from "../lib/firebase";
 
-const messagesCollection = collection(db, "messages");
+const messagesCollection = () => collection(database(), "messages");
 
 export const createContactMessage = async (messageData) => {
-  const documentRef = await addDoc(messagesCollection, {
+  const documentRef = await addDoc(messagesCollection(), {
     ...messageData,
     status: "unread",
     createdAt: serverTimestamp(),
@@ -28,19 +28,19 @@ export const createContactMessage = async (messageData) => {
 
 export const getContactMessages = async ({ pageSize = 20, lastDoc } = {}) => {
   let q = query(
-    messagesCollection,
+    messagesCollection(),
     orderBy("createdAt", "desc"),
     firestoreLimit(pageSize),
   );
   if (lastDoc)
     q = query(
-      messagesCollection,
+      messagesCollection(),
       orderBy("createdAt", "desc"),
       startAfter(lastDoc),
       firestoreLimit(pageSize),
     );
 
-  const snapshot = await getDocs(q);
+  const snapshot = await getDocsFromServer(q);
 
   return {
     items: snapshot.docs.map((doc) => ({ id: doc.id, ...doc.data() })),
@@ -49,7 +49,7 @@ export const getContactMessages = async ({ pageSize = 20, lastDoc } = {}) => {
 };
 
 export const updateMessageStatus = async (messageId, status) => {
-  const messageRef = doc(db, "messages", messageId);
+  const messageRef = doc(database(), "messages", messageId);
 
   await updateDoc(messageRef, {
     status,
@@ -58,6 +58,6 @@ export const updateMessageStatus = async (messageId, status) => {
 };
 
 export const deleteContactMessage = async (messageId) => {
-  const messageRef = doc(db, "messages", messageId);
+  const messageRef = doc(database(), "messages", messageId);
   await deleteDoc(messageRef);
 };

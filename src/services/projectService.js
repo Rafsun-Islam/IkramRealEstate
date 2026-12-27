@@ -3,8 +3,8 @@ import {
   collection,
   deleteDoc,
   doc,
-  getDoc,
-  getDocs,
+  getDocFromServer,
+  getDocsFromServer,
   limit as firestoreLimit,
   orderBy,
   query,
@@ -13,27 +13,27 @@ import {
   where,
   startAfter,
 } from "firebase/firestore";
-import { db } from "../lib/firebase";
+import { database } from "../lib/firebase";
 
 import { uploadImageToCloudinary } from "../lib/cloudinary";
 
-const projectsCollection = collection(db, "projects");
+const projectsCollection = () => collection(database(), "projects");
 
 export const getProjects = async ({ pageSize = 12, lastDoc } = {}) => {
   let q = query(
-    projectsCollection,
+    projectsCollection(),
     orderBy("createdAt", "desc"),
     firestoreLimit(pageSize),
   );
   if (lastDoc)
     q = query(
-      projectsCollection,
+      projectsCollection(),
       orderBy("createdAt", "desc"),
       startAfter(lastDoc),
       firestoreLimit(pageSize),
     );
 
-  const snapshot = await getDocs(q);
+  const snapshot = await getDocsFromServer(q);
 
   return {
     items: snapshot.docs.map((doc) => ({ id: doc.id, ...doc.data() })),
@@ -42,8 +42,8 @@ export const getProjects = async ({ pageSize = 12, lastDoc } = {}) => {
 };
 
 export const getProjectById = async (projectId) => {
-  const projectRef = doc(db, "projects", projectId);
-  const snapshot = await getDoc(projectRef);
+  const projectRef = doc(database(), "projects", projectId);
+  const snapshot = await getDocFromServer(projectRef);
 
   if (!snapshot.exists()) {
     return null;
@@ -56,7 +56,7 @@ export const getProjectById = async (projectId) => {
 };
 
 export const createProject = async (projectData) => {
-  const documentRef = await addDoc(projectsCollection, {
+  const documentRef = await addDoc(projectsCollection(), {
     ...projectData,
     createdAt: serverTimestamp(),
     updatedAt: serverTimestamp(),
@@ -66,7 +66,7 @@ export const createProject = async (projectData) => {
 };
 
 export const updateProject = async (projectId, projectData) => {
-  const projectRef = doc(db, "projects", projectId);
+  const projectRef = doc(database(), "projects", projectId);
 
   await updateDoc(projectRef, {
     ...projectData,
@@ -75,7 +75,7 @@ export const updateProject = async (projectId, projectData) => {
 };
 
 export const deleteProject = async (projectId) => {
-  const projectRef = doc(db, "projects", projectId);
+  const projectRef = doc(database(), "projects", projectId);
   await deleteDoc(projectRef);
 };
 
@@ -88,7 +88,7 @@ export const uploadProjectImages = async (optimizedImages, slug) => {
   }
 
   const uploadedImages = await Promise.all(
-    optimizedImages.map(async (image, index) => {
+    optimizedImages.map(async (image) => {
       const uploadedImage = await uploadImageToCloudinary(
         image.file,
         `projects/${slug || "project"}`,
@@ -97,7 +97,7 @@ export const uploadProjectImages = async (optimizedImages, slug) => {
       return {
         ...uploadedImage,
         alt: image.originalName,
-        isCover: image.isCover || index === 0,
+        isCover: Boolean(image.isCover),
       };
     }),
   );
@@ -115,12 +115,12 @@ export const uploadProjectImages = async (optimizedImages, slug) => {
 
 export const getProjectBySlug = async (slug) => {
   const projectsQuery = query(
-    projectsCollection,
+    projectsCollection(),
     where("slug", "==", slug),
     firestoreLimit(1),
   );
 
-  const snapshot = await getDocs(projectsQuery);
+  const snapshot = await getDocsFromServer(projectsQuery);
 
   if (snapshot.empty) {
     return null;
@@ -136,15 +136,23 @@ export const getProjectBySlug = async (slug) => {
 
 export const getFeaturedProjects = async (limitCount = 3) => {
   const projectsQuery = query(
-    projectsCollection,
+    projectsCollection(),
     orderBy("createdAt", "desc"),
     firestoreLimit(limitCount),
   );
 
-  const snapshot = await getDocs(projectsQuery);
+  const snapshot = await getDocsFromServer(projectsQuery);
 
   return snapshot.docs.map((document) => ({
     id: document.id,
     ...document.data(),
   }));
 };
+
+// Load the complete set of filter options only when the visitor uses the finder.
+export async function getProjectCatalog() {
+  const snapshot = await getDocsFromServer(
+    query(projectsCollection(), orderBy("createdAt", "desc")),
+  );
+  return snapshot.docs.map((item) => ({ id: item.id, ...item.data() }));
+}

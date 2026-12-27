@@ -1,3 +1,5 @@
+import { AdminSkeleton } from "../../components/Loading";
+import { queryClient } from "../../lib/queryClient";
 import { useMemo, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { FaImage, FaImages, FaPlus, FaTrash } from "react-icons/fa";
@@ -45,7 +47,7 @@ const AdminGallery = () => {
     queryFn: () => getGalleryImages({ pageSize: 200 }),
   });
 
-  const galleryImages = data?.items || [];
+  const galleryImages = useMemo(() => data?.items || [], [data]);
 
   const filters = useMemo(() => {
     const categories = galleryImages
@@ -85,7 +87,10 @@ const AdminGallery = () => {
       );
 
       setStatusMessage(`${selectedFiles.length} image uploaded successfully.`);
-      await refetchGallery();
+      await Promise.all([
+        refetchGallery(),
+        queryClient.invalidateQueries({ queryKey: ["gallery"] }),
+      ]);
     } catch (error) {
       setErrorMessage(error.message || "Failed to upload gallery images.");
       setStatusMessage("");
@@ -114,7 +119,10 @@ const AdminGallery = () => {
       setErrorMessage("");
 
       await deleteGalleryImage(deleteTarget.id);
-      await refetchGallery();
+      await Promise.all([
+        refetchGallery(),
+        queryClient.invalidateQueries({ queryKey: ["gallery"] }),
+      ]);
 
       setStatusMessage("Gallery image deleted successfully.");
       setDeleteTarget(null);
@@ -131,17 +139,12 @@ const AdminGallery = () => {
       <div className="admin-content">
         <div className="admin-page-header admin-page-header--row">
           <div>
-            <span>Gallery</span>
-            <h1>Manage Gallery Images</h1>
-            <p>
-              Upload, organize, and manage property gallery images shown on the
-              public gallery page.
-            </p>
+            <h1>Photo gallery</h1>
           </div>
 
           <label className="admin-gallery-upload-button">
             <FaPlus aria-hidden="true" />
-            {isUploading ? "Uploading..." : "Add Images"}
+            {isUploading ? "Uploading..." : "Add photos"}
             <input
               type="file"
               accept="image/*"
@@ -154,7 +157,7 @@ const AdminGallery = () => {
 
         <div className="admin-gallery-controls">
           <div className="admin-gallery-category">
-            <label htmlFor="gallery-category">Upload Category</label>
+            <label htmlFor="gallery-category">Upload category</label>
 
             <select
               id="gallery-category"
@@ -179,6 +182,7 @@ const AdminGallery = () => {
                     ? "admin-gallery-filter is-active"
                     : "admin-gallery-filter"
                 }
+                aria-pressed={activeFilter === filter}
                 onClick={() => setActiveFilter(filter)}
               >
                 {filter}
@@ -195,15 +199,7 @@ const AdminGallery = () => {
           <div className="admin-gallery-message error">{errorMessage}</div>
         )}
 
-        {isLoading && (
-          <div className="admin-gallery-empty">
-            <div>
-              <FaImages aria-hidden="true" />
-            </div>
-            <h2>Loading gallery...</h2>
-            <p>Please wait while we load uploaded gallery images.</p>
-          </div>
-        )}
+        {isLoading && <AdminSkeleton label="Loading Photo gallery" />}
 
         {!isLoading && isError && (
           <div className="admin-gallery-empty">

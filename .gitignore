@@ -23,3 +23,11 @@ pnpm-debug.log*
 .idea
 .DS_Store
 *.local
+.firebase/
+.vercel/
+
+FIREBASE-SETUP.md
+firebase.json
+firebase.rules
+FUNCTIONALITY-AUDIT.md
+tests/

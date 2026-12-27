@@ -1,3 +1,4 @@
+import { AdminSkeleton } from "../../components/Loading";
 import { useMemo, useState } from "react";
 import { useInfiniteQuery } from "@tanstack/react-query";
 import {
@@ -46,7 +47,10 @@ const AdminMessages = () => {
     getNextPageParam: (lastPage) => lastPage.lastDoc ?? undefined,
   });
 
-  const messages = data?.pages?.flatMap((page) => page.items) || [];
+  const messages = useMemo(
+    () => data?.pages?.flatMap((page) => page.items) || [],
+    [data],
+  );
 
   const filteredMessages = useMemo(() => {
     if (activeFilter === "all") return messages;
@@ -62,6 +66,7 @@ const AdminMessages = () => {
 
     try {
       setStatusMessage("");
+      setErrorMessage("");
       await updateMessageStatus(message.id, nextStatus);
       await refetch();
     } catch (error) {
@@ -105,21 +110,17 @@ const AdminMessages = () => {
 
       <div className="admin-content">
         <div className="admin-page-header">
-          <span>Messages</span>
-          <h1>Client Inquiries</h1>
-          <p>
-            View and manage messages submitted from the public contact form.
-          </p>
+          <h1>Client enquiries</h1>
         </div>
 
         <div className="admin-messages-summary">
           <article>
-            <span>Total Messages</span>
+            <span>Messages loaded</span>
             <strong>{messages.length}</strong>
           </article>
 
           <article>
-            <span>Unread Messages</span>
+            <span>Unread in this list</span>
             <strong>{unreadCount}</strong>
           </article>
         </div>
@@ -134,6 +135,7 @@ const AdminMessages = () => {
                   ? "admin-message-filter is-active"
                   : "admin-message-filter"
               }
+              aria-pressed={activeFilter === filter}
               onClick={() => setActiveFilter(filter)}
             >
               {filter}
@@ -141,20 +143,15 @@ const AdminMessages = () => {
           ))}
         </div>
 
+        {errorMessage && (
+          <p role="alert">Unable to complete this action. Please try again.</p>
+        )}
         {statusMessage && (
           <div className="admin-messages-alert success">{statusMessage}</div>
         )}
 
         <div className="admin-messages-card">
-          {isLoading && (
-            <div className="admin-messages-empty">
-              <div>
-                <FaInbox aria-hidden="true" />
-              </div>
-              <h2>Loading messages...</h2>
-              <p>Please wait while we load client inquiries.</p>
-            </div>
-          )}
+          {isLoading && <AdminSkeleton label="Loading Client enquiries" />}
 
           {!isLoading && isError && (
             <div className="admin-messages-empty">

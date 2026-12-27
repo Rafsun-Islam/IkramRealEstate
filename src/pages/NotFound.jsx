@@ -1,8 +1,8 @@
 import { Link } from "react-router-dom";
-import { FaArrowRight, FaHome, FaPhoneAlt, FaSearch } from "react-icons/fa";
+import { FaArrowRight, FaHome, FaPhoneAlt } from "react-icons/fa";
 
 import SEO from "../components/SEO";
-import notFoundImage from "../assets/images/hero/hero-4.webp";
+import { hero4 as notFoundImage } from "../data/siteImages";
 import "./NotFound.css";
 
 const NotFound = () => {
@@ -15,15 +15,13 @@ const NotFound = () => {
         noindex
       />
 
-      <section className="not-found-page">
+      <section className="property-page not-found-page">
         <div className="not-found-page__media">
           <img
-            src={notFoundImage}
+            {...notFoundImage}
             alt="Ikram Real Estate property background"
             fetchPriority="high"
             decoding="async"
-            width="1600"
-            height="1000"
           />
         </div>
 
@@ -31,17 +29,15 @@ const NotFound = () => {
 
         <div className="container not-found-page__inner">
           <div className="not-found-page__card">
-            <div className="not-found-page__icon">
-              <FaSearch aria-hidden="true" />
-            </div>
-
             <span className="not-found-page__eyebrow">404 Error</span>
 
-            <h1>Page Not Found</h1>
+            <h1>
+              Page <em>not found</em>
+            </h1>
 
             <p>
-              The page you are looking for may have been moved, deleted, or the
-              link may be incorrect. Let’s get you back to the right place.
+              The link may be out of date. Browse our current projects or return
+              to the homepage.
             </p>
 
             <div className="not-found-page__actions">

@@ -1,3 +1,6 @@
+import PropertyImage from "../../components/PropertyImage";
+import { AdminSkeleton } from "../../components/Loading";
+import { invalidateProjects } from "../../lib/queryClient";
 import { useEffect, useMemo, useState } from "react";
 import { Link, Navigate, useNavigate, useParams } from "react-router-dom";
 import { FaArrowLeft, FaImage, FaSave, FaTimes } from "react-icons/fa";
@@ -62,6 +65,7 @@ const AdminProjectForm = () => {
   const [isStatusOpen, setIsStatusOpen] = useState(false);
   const [isLoadingProject, setIsLoadingProject] = useState(isEditMode);
   const [isSaving, setIsSaving] = useState(false);
+  const [loadFailed, setLoadFailed] = useState(false);
   const [projectNotFound, setProjectNotFound] = useState(false);
   const [imageStatus, setImageStatus] = useState("");
   const [imageError, setImageError] = useState("");
@@ -107,8 +111,8 @@ const AdminProjectForm = () => {
 
         setExistingCoverImage(project.coverImage || "");
         setExistingImages(project.images || []);
-      } catch (error) {
-        setSubmitMessage(error.message || "Failed to load project.");
+      } catch {
+        setLoadFailed(true);
       } finally {
         setIsLoadingProject(false);
       }
@@ -117,6 +121,13 @@ const AdminProjectForm = () => {
     loadProject();
   }, [id, isEditMode]);
 
+  if (loadFailed)
+    return (
+      <div className="admin-content" role="alert">
+        Unable to load project.{" "}
+        <Link to="/admin/projects">Back to projects</Link>
+      </div>
+    );
   if (projectNotFound) {
     return <Navigate to="/admin/projects" replace />;
   }
@@ -130,7 +141,12 @@ const AdminProjectForm = () => {
         [name]: value,
       };
 
-      if (name === "title") {
+      if (
+        name === "title" &&
+        !isEditMode &&
+        (!currentData.slug ||
+          currentData.slug === createSlug(currentData.title))
+      ) {
         updatedData.slug = createSlug(value);
       }
 
@@ -320,6 +336,25 @@ const AdminProjectForm = () => {
 
   const handleSubmit = async (event) => {
     event.preventDefault();
+    if (isSaving || isOptimizingImages) return;
+    if (
+      !formData.slug ||
+      ![
+        formData.title,
+        formData.location,
+        formData.type,
+        formData.description,
+      ].every((field) => field.trim())
+    ) {
+      setSubmitMessage(
+        "Complete all required fields and enter a URL using English letters or numbers.",
+      );
+      return;
+    }
+    if (existingImages.length + optimizedImages.length > 40) {
+      setSubmitMessage("Use up to 40 images per project.");
+      return;
+    }
 
     try {
       setIsSaving(true);
@@ -339,20 +374,21 @@ const AdminProjectForm = () => {
 
       const allImages = [...existingImages, ...uploadedImagesPayload.images];
 
-      const selectedNewCover = optimizedImages.find((image) => image.isCover);
+      const selectedNewCoverIndex = optimizedImages.findIndex(
+        (image) => image.isCover,
+      );
       const selectedExistingCover = existingImages.find(
         (image) => image.isCover,
       );
 
-      const coverImage = selectedNewCover
-        ? uploadedImagesPayload.images.find(
-            (image) => image.alt === selectedNewCover.originalName,
-          )?.url
-        : selectedExistingCover?.url ||
-          existingCoverImage ||
-          uploadedImagesPayload.coverImage ||
-          allImages[0]?.url ||
-          "";
+      const coverImage =
+        selectedNewCoverIndex >= 0
+          ? uploadedImagesPayload.images[selectedNewCoverIndex].url
+          : selectedExistingCover?.url ||
+            existingCoverImage ||
+            uploadedImagesPayload.coverImage ||
+            allImages[0]?.url ||
+            "";
 
       const projectPayload = {
         title: formData.title.trim(),
@@ -386,6 +422,7 @@ const AdminProjectForm = () => {
         setSubmitMessage("Project created successfully.");
       }
 
+      await invalidateProjects();
       navigate("/admin/projects");
     } catch (error) {
       setSubmitMessage(error.message || "Failed to save project.");
@@ -397,7 +434,7 @@ const AdminProjectForm = () => {
   if (isLoadingProject) {
     return (
       <div className="admin-content">
-        <div className="admin-form-message">Loading project...</div>
+        <AdminSkeleton label="Loading project" />
       </div>
     );
   }
@@ -417,16 +454,7 @@ const AdminProjectForm = () => {
               Back to Projects
             </Link>
 
-            <span>{isEditMode ? "Edit Project" : "Add Project"}</span>
-
-            <h1>
-              {isEditMode ? "Update Property Project" : "Create New Project"}
-            </h1>
-
-            <p>
-              Add the project details that will appear on the public projects
-              and project details pages.
-            </p>
+            <h1>{isEditMode ? "Edit project" : "New project"}</h1>
           </div>
         </div>
 
@@ -452,18 +480,21 @@ const AdminProjectForm = () => {
               </div>
 
               <div className="admin-form-group">
-                <label htmlFor="slug">Auto Generated Slug</label>
+                <label htmlFor="slug">Project URL slug</label>
                 <input
                   id="slug"
                   name="slug"
                   type="text"
                   value={formData.slug}
+                  onChange={handleChange}
+                  required
+                  maxLength={200}
+                  pattern="[a-z0-9]+(-[a-z0-9]+)*"
                   placeholder="project-title-slug"
-                  readOnly
                 />
                 <small>
-                  This URL slug is automatically generated from the project
-                  title.
+                  Use lowercase English letters, numbers and hyphens. Keep this
+                  URL unchanged after publishing.
                 </small>
               </div>
 
@@ -738,7 +769,8 @@ const AdminProjectForm = () => {
                       key={image.publicId || image.url}
                     >
                       <div className="admin-image-preview-card__image">
-                        <img
+                        <PropertyImage
+                          sizes="(max-width:430px) 88vw, 260px"
                           src={image.url}
                           alt={image.alt || formData.title}
                         />

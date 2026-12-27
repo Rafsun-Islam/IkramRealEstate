@@ -1,3 +1,6 @@
+import PropertyImage from "../../components/PropertyImage";
+import { AdminSkeleton } from "../../components/Loading";
+import { invalidateProjects } from "../../lib/queryClient";
 import { useState } from "react";
 import { Link } from "react-router-dom";
 import { useInfiniteQuery } from "@tanstack/react-query";
@@ -24,7 +27,6 @@ const AdminProjects = () => {
     fetchNextPage,
     hasNextPage,
     isFetchingNextPage,
-    refetch,
   } = useInfiniteQuery({
     queryKey: ["admin-projects"],
     queryFn: ({ pageParam }) =>
@@ -53,7 +55,7 @@ const AdminProjects = () => {
       setErrorMessage("");
 
       await deleteProject(deleteTarget.id);
-      await refetch();
+      await invalidateProjects();
 
       setStatusMessage("Project deleted successfully.");
       setDeleteTarget(null);
@@ -70,33 +72,29 @@ const AdminProjects = () => {
       <div className="admin-content">
         <div className="admin-page-header admin-page-header--row">
           <div>
-            <span>Projects</span>
-            <h1>Manage Property Projects</h1>
-            <p>
-              View, edit, and organize property projects shown on the public
-              website.
-            </p>
+            <h1>Property projects</h1>
           </div>
 
           <Link to="/admin/projects/new" className="admin-primary-action">
             <FaPlus aria-hidden="true" />
-            Add Project
+            Add project
           </Link>
         </div>
 
+        {errorMessage && (
+          <p role="alert">Unable to complete this action. Please try again.</p>
+        )}
         {statusMessage && (
           <div className="admin-projects-message success">{statusMessage}</div>
         )}
 
         <div className="admin-projects-card">
           <div className="admin-projects-card__header">
-            <strong>Project List</strong>
+            <strong>Project list</strong>
             <span>{adminProjects.length} projects</span>
           </div>
 
-          {isLoading && (
-            <div className="admin-projects-message">Loading...</div>
-          )}
+          {isLoading && <AdminSkeleton label="Loading Property projects" />}
 
           {!isLoading && isError && (
             <div className="admin-projects-message error">
@@ -115,7 +113,8 @@ const AdminProjects = () => {
               <div className="admin-project-list">
                 {adminProjects.map((project) => (
                   <article className="admin-project-row" key={project.id}>
-                    <img
+                    <PropertyImage
+                      sizes="(max-width:480px) 88vw, 112px"
                       src={getProjectImage(project)}
                       alt={project.title}
                       loading="lazy"
@@ -203,7 +202,8 @@ const AdminProjects = () => {
               </p>
 
               <div className="admin-project-delete-modal__preview">
-                <img
+                <PropertyImage
+                  sizes="(max-width:480px) 88vw, 112px"
                   src={getProjectImage(deleteTarget)}
                   alt={deleteTarget.title}
                 />

@@ -1,16 +1,15 @@
+import logo from "../../assets/images/logo.png";
 import { useState } from "react";
-import { Navigate, useNavigate } from "react-router-dom";
+import { Navigate } from "react-router-dom";
 import { signInWithEmailAndPassword } from "firebase/auth";
-import { FaLock, FaSignInAlt } from "react-icons/fa";
+import { FaSignInAlt } from "react-icons/fa";
 
 import { auth } from "../../lib/firebase";
-import { useAuth } from "../../context/AuthContext";
+import { useAuth } from "../../context/useAuth";
 import "./AdminLogin.css";
 import SEO from "../../components/SEO";
 const AdminLogin = () => {
-  
-  const navigate = useNavigate();
-  const { isAuthenticated } = useAuth();
+  const { isAdmin, authLoading, accessError } = useAuth();
 
   const [formData, setFormData] = useState({
     email: "",
@@ -20,7 +19,7 @@ const AdminLogin = () => {
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [errorMessage, setErrorMessage] = useState("");
 
-  if (isAuthenticated) {
+  if (isAdmin) {
     return <Navigate to="/admin/dashboard" replace />;
   }
 
@@ -39,6 +38,7 @@ const AdminLogin = () => {
 
   const handleSubmit = async (event) => {
     event.preventDefault();
+    if (!auth || authLoading || isSubmitting) return;
     setIsSubmitting(true);
     setErrorMessage("");
 
@@ -48,10 +48,13 @@ const AdminLogin = () => {
         formData.email.trim(),
         formData.password,
       );
-
-      navigate("/admin/dashboard", { replace: true });
     } catch (error) {
-      setErrorMessage("Invalid email or password. Please try again.");
+      setErrorMessage(
+        error.code === "auth/invalid-credential"
+          ? "Check your email address and password."
+          : "Unable to sign in. Please try again later.",
+      );
+    } finally {
       setIsSubmitting(false);
     }
   };
@@ -59,20 +62,13 @@ const AdminLogin = () => {
   return (
     <>
       <SEO title="Admin Login" path="/admin/login" noindex />
-      <main className="admin-login">
+      <section className="admin-login">
         <div className="admin-login__card">
-          <div className="admin-login__icon">
-            <FaLock aria-hidden="true" />
+          <div className="login-wordmark">
+            <img src={logo} width="52" height="45" alt="" />
+            Ikram Real Estate
           </div>
-
-          <span>Admin Access</span>
-
-          <h1>Login to Dashboard</h1>
-
-          <p>
-            Manage property projects, gallery images, and client inquiries from
-            one secure dashboard.
-          </p>
+          <h1>Admin sign in</h1>
 
           <form className="admin-login__form" onSubmit={handleSubmit}>
             <div className="admin-form-group">
@@ -103,23 +99,30 @@ const AdminLogin = () => {
               />
             </div>
 
-            {errorMessage && (
-              <div className="admin-login__error">{errorMessage}</div>
+            {(!auth || errorMessage || accessError) && (
+              <div role="alert" className="admin-login__error">
+                {!auth
+                  ? "Sign-in is unavailable. Please contact the site owner."
+                  : errorMessage || accessError}
+              </div>
             )}
 
-            <button type="submit" disabled={isSubmitting}>
-              {isSubmitting ? (
+            <button
+              type="submit"
+              disabled={!auth || isSubmitting || authLoading}
+            >
+              {isSubmitting || authLoading ? (
                 <span>Signing in...</span>
               ) : (
                 <>
                   <FaSignInAlt aria-hidden="true" />
-                  <span>Sign In</span>
+                  <span>Sign in</span>
                 </>
               )}
             </button>
           </form>
         </div>
-      </main>
+      </section>
     </>
   );
 };

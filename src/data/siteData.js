@@ -13,10 +13,14 @@ export const siteData = {
     email: "info@ikramrealestate.com",
     emailHref: "mailto:info@ikramrealestate.com",
     address: "Barisal, Bangladesh",
+    officeDays: "Saturday – Thursday",
+    officeHours: "10:00 AM – 7:00 PM",
+    officeClosed: "Friday",
+    mapEmbedUrl: "https://www.google.com/maps/embed?pb=!1m14!1m8!1m3!1d230.04947992627862!2d90.3541297!3d22.6987977!3m2!1i1024!2i768!4f13.1!3m3!1m2!1s0x375535003869a627%3A0x9687cc538147fa67!2sIkram%20Real%20Estate%20Office!5e0!3m2!1sen!2sbd!4v1778663206377!5m2!1sen!2sbd",
   },
 
   social: {
-    facebook: "https://facebook.com",
+    facebook: "https://www.facebook.com/ikramestatebarishal",
     instagram: "https://instagram.com",
     linkedin: "https://linkedin.com",
   },

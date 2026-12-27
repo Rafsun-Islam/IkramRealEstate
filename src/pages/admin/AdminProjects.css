@@ -1,8 +1,8 @@
 .admin-projects-card {
   overflow: hidden;
-  border: 1px solid rgba(15, 23, 32, 0.08);
-  border-radius: 24px;
-  background: var(--color-white);
+  border: 1px solid #ead7b82e;
+  border-radius: 12px;
+  background: var(--admin-panel);
   box-shadow: var(--shadow-sm);
 }
 
@@ -11,7 +11,7 @@
   justify-content: space-between;
   gap: 16px;
   padding: 20px 22px;
-  border-bottom: 1px solid rgba(15, 23, 32, 0.08);
+  border-bottom: 1px solid #ead7b82e;
 }
 
 .admin-projects-card__header strong {
@@ -20,7 +20,7 @@
 
 .admin-projects-card__header span {
   color: var(--color-text-muted);
-  font-weight: 800;
+  font-weight: 600;
 }
 
 .admin-project-list {
@@ -36,13 +36,13 @@
 }
 
 .admin-project-row + .admin-project-row {
-  border-top: 1px solid rgba(15, 23, 32, 0.08);
+  border-top: 1px solid #ead7b82e;
 }
 
 .admin-project-row img {
   width: 94px;
   height: 76px;
-  border-radius: 16px;
+  border-radius: 8px;
   object-fit: cover;
   background: var(--color-bg-soft);
 }
@@ -70,11 +70,11 @@
   min-height: 26px;
   align-items: center;
   padding: 0 10px;
-  border-radius: 999px;
+  border-radius: 8px;
   background: rgba(201, 169, 97, 0.14);
   color: var(--color-secondary-dark);
   font-size: 0.68rem;
-  font-weight: 900;
+  font-weight: 600;
   letter-spacing: 0.08em;
   text-transform: uppercase;
 }
@@ -103,9 +103,9 @@
   height: 38px;
   display: inline-grid;
   place-items: center;
-  border: 1px solid rgba(15, 23, 32, 0.1);
-  border-radius: 999px;
-  background: var(--color-white);
+  border: 1px solid #ead7b82e;
+  border-radius: 8px;
+  background: var(--admin-panel);
   color: var(--color-primary);
   cursor: pointer;
   transition:
@@ -148,9 +148,9 @@
 
   .admin-projects-card__header {
     align-items: center;
-    border: 1px solid rgba(15, 23, 32, 0.08);
-    border-radius: 18px;
-    background: var(--color-white);
+    border: 1px solid #ead7b82e;
+    border-radius: 12px;
+    background: var(--admin-panel);
     margin-bottom: 14px;
     padding: 16px;
     box-shadow: var(--shadow-sm);
@@ -166,20 +166,20 @@
     gap: 14px;
     align-items: start;
     padding: 14px;
-    border: 1px solid rgba(15, 23, 32, 0.08);
-    border-radius: 20px;
-    background: var(--color-white);
+    border: 1px solid #ead7b82e;
+    border-radius: 12px;
+    background: var(--admin-panel);
     box-shadow: var(--shadow-sm);
   }
 
   .admin-project-row + .admin-project-row {
-    border-top: 1px solid rgba(15, 23, 32, 0.08);
+    border-top: 1px solid #ead7b82e;
   }
 
   .admin-project-row img {
     width: 112px;
     height: 100px;
-    border-radius: 16px;
+    border-radius: 8px;
   }
 
   .admin-project-row__info h2 {
@@ -201,7 +201,7 @@
     flex: 1;
     width: auto;
     height: 42px;
-    border-radius: 14px;
+    border-radius: 8px;
   }
 }
 
@@ -209,47 +209,45 @@
 
 @media (max-width: 480px) {
   .admin-projects-card__header {
-    align-items: flex-start;
-    flex-direction: column;
-    gap: 6px;
+    padding: 14px;
+    font-size: 14px;
   }
-
   .admin-project-row {
-    grid-template-columns: 1fr;
+    grid-template-columns: 76px minmax(0, 1fr);
+    gap: 12px;
   }
-
   .admin-project-row img {
-    width: 100%;
-    height: 170px;
-    border-radius: 18px;
+    width: 76px;
+    height: 89px;
   }
-
-  .admin-project-row__meta,
-  .admin-project-row__actions {
-    grid-column: auto;
-  }
-
   .admin-project-row__info h2 {
-    font-size: 1.5rem;
+    font-size: 20px;
+  }
+  .admin-project-row__meta {
+    grid-column: 1/-1;
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    gap: 6px;
   }
 }
 
 .admin-projects-message {
   padding: 26px 22px;
   color: var(--color-text-muted);
-  font-weight: 800;
+  font-weight: 600;
 }
 
 .admin-projects-message.error {
-  color: #991b1b;
+  color: #ffaaa0;
 }
 
 .admin-projects-message.success {
   margin-bottom: 18px;
   border: 1px solid rgba(34, 197, 94, 0.26);
-  border-radius: 16px;
+  border-radius: 8px;
   background: rgba(34, 197, 94, 0.12);
-  color: #166534;
+  color: #99deaf;
 }
 
 /* CUSTOM PROJECT DELETE MODAL */
@@ -277,9 +275,9 @@
   z-index: 2;
   width: min(100%, 480px);
   padding: 28px;
-  border: 1px solid rgba(15, 23, 32, 0.08);
-  border-radius: 26px;
-  background: var(--color-white);
+  border: 1px solid #ead7b82e;
+  border-radius: 12px;
+  background: var(--admin-panel);
   box-shadow: 0 28px 90px rgba(0, 0, 0, 0.28);
 }
 
@@ -289,17 +287,17 @@
   display: grid;
   place-items: center;
   margin-bottom: 18px;
-  border-radius: 999px;
+  border-radius: 8px;
   background: rgba(239, 68, 68, 0.12);
-  color: #dc2626;
+  color: #ffaaa0;
   font-size: 1.25rem;
 }
 
 .admin-project-delete-modal__card > span {
   display: inline-flex;
-  color: #dc2626;
+  color: #ffaaa0;
   font-size: 0.72rem;
-  font-weight: 900;
+  font-weight: 600;
   letter-spacing: 0.14em;
   text-transform: uppercase;
 }
@@ -325,24 +323,24 @@
   align-items: center;
   margin-top: 20px;
   padding: 12px;
-  border: 1px solid rgba(15, 23, 32, 0.08);
-  border-radius: 18px;
+  border: 1px solid #ead7b82e;
+  border-radius: 12px;
   background: var(--color-bg-soft);
 }
 
 .admin-project-delete-modal__preview img {
   width: 92px;
   height: 72px;
-  border-radius: 14px;
+  border-radius: 8px;
   object-fit: cover;
-  background: rgba(15, 23, 32, 0.08);
+  background: #ffffff12;
 }
 
 .admin-project-delete-modal__preview strong {
   display: block;
   overflow: hidden;
   color: var(--color-primary);
-  font-weight: 900;
+  font-weight: 600;
   text-overflow: ellipsis;
   white-space: nowrap;
 }
@@ -351,7 +349,7 @@
   display: block;
   margin-top: 5px;
   color: var(--color-text-muted);
-  font-weight: 800;
+  font-weight: 600;
 }
 
 .admin-project-delete-modal__actions {
@@ -368,14 +366,14 @@
   align-items: center;
   justify-content: center;
   padding: 0 18px;
-  border-radius: 999px;
-  font-weight: 900;
+  border-radius: 8px;
+  font-weight: 600;
   cursor: pointer;
 }
 
 .admin-project-delete-modal__cancel {
-  border: 1px solid rgba(15, 23, 32, 0.12);
-  background: var(--color-white);
+  border: 1px solid #ead7b82e;
+  background: var(--admin-panel);
   color: var(--color-primary);
 }
 
@@ -408,7 +406,7 @@
 
   .admin-project-delete-modal__card {
     padding: 24px 18px;
-    border-radius: 22px;
+    border-radius: 12px;
   }
 
   .admin-project-delete-modal__preview {

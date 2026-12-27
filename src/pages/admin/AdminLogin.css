@@ -2,51 +2,45 @@
   min-height: 100svh;
   display: grid;
   place-items: center;
-  padding: 110px 20px 60px;
+  grid-template-columns: minmax(0, 1fr);
+  padding: 48px 20px;
   background:
-    radial-gradient(circle at top left, rgba(201, 169, 97, 0.16), transparent 34%),
-    var(--color-primary);
+    linear-gradient(90deg, #0e0d0cd9, #0e0d0c66),
+    url("../../assets/images/hero/twilight.webp") center/cover;
   color: var(--color-white);
 }
 
 .admin-login__card {
   width: min(100%, 460px);
+  min-width: 0;
   padding: 34px;
   border: 1px solid rgba(255, 255, 255, 0.14);
-  border-radius: 28px;
-  background: rgba(15, 23, 32, 0.76);
+  border-radius: 12px;
+  background: #131210db;
   box-shadow: 0 30px 100px rgba(0, 0, 0, 0.34);
   backdrop-filter: blur(18px);
 }
 
-.admin-login__icon {
-  width: 64px;
-  height: 64px;
-  display: grid;
-  place-items: center;
-  margin-bottom: 20px;
-  border-radius: 999px;
-  background: rgba(201, 169, 97, 0.14);
-  color: var(--color-secondary);
-  font-size: 1.35rem;
-}
-
-.admin-login__card > span {
-  display: inline-flex;
-  color: var(--color-secondary);
-  font-size: 0.74rem;
-  font-weight: 900;
-  letter-spacing: 0.16em;
-  text-transform: uppercase;
+.login-wordmark {
+  display: flex;
+  gap: 14px;
+  align-items: center;
+  border-bottom: 1px solid #ead7b82e;
+  padding-bottom: 24px;
+  margin-bottom: 24px;
+  font:
+    400 23px Georgia,
+    serif;
+  letter-spacing: -0.03em;
 }
 
 .admin-login__card h1 {
   margin: 12px 0 0;
   color: var(--color-white);
-  font-family: var(--font-body);
-  font-size: clamp(2.2rem, 6vw, 3.4rem);
-  font-weight: 800;
-  line-height: 1;
+  font-family: Georgia, serif;
+  font-size: clamp(1.8rem, 4vw, 2.4rem);
+  font-weight: 400;
+  line-height: 1.1;
   letter-spacing: -0.05em;
 }
 
@@ -62,34 +56,34 @@
   margin-top: 28px;
 }
 
-.admin-form-group {
+.admin-login .admin-form-group {
   display: grid;
   gap: 8px;
 }
 
-.admin-form-group label {
+.admin-login .admin-form-group label {
   color: rgba(255, 255, 255, 0.88);
   font-size: 0.88rem;
-  font-weight: 900;
+  font-weight: 600;
 }
 
-.admin-form-group input {
+.admin-login .admin-form-group input {
   width: 100%;
   min-height: 52px;
   padding: 0 16px;
   border: 1px solid rgba(255, 255, 255, 0.14);
-  border-radius: 16px;
+  border-radius: 8px;
   background: rgba(255, 255, 255, 0.08);
   color: var(--color-white);
   font: inherit;
   outline: none;
 }
 
-.admin-form-group input::placeholder {
-  color: rgba(255, 255, 255, 0.42);
+.admin-login .admin-form-group input::placeholder {
+  color: rgba(255, 255, 255, 0.68);
 }
 
-.admin-form-group input:focus {
+.admin-login .admin-form-group input:focus {
   border-color: rgba(201, 169, 97, 0.72);
   background: rgba(255, 255, 255, 0.11);
   box-shadow: 0 0 0 4px rgba(201, 169, 97, 0.12);
@@ -98,11 +92,11 @@
 .admin-login__error {
   padding: 13px 14px;
   border: 1px solid rgba(239, 68, 68, 0.28);
-  border-radius: 14px;
+  border-radius: 8px;
   background: rgba(239, 68, 68, 0.12);
   color: #fecaca;
   font-size: 0.9rem;
-  font-weight: 800;
+  font-weight: 600;
 }
 
 .admin-login__form button {
@@ -112,10 +106,10 @@
   justify-content: center;
   gap: 10px;
   border: 0;
-  border-radius: 999px;
+  border-radius: 8px;
   background: var(--color-secondary);
-  color: var(--color-white);
-  font-weight: 900;
+  color: #100e0c;
+  font-weight: 600;
   cursor: pointer;
 }
 
@@ -126,20 +120,26 @@
 
 @media (max-width: 520px) {
   .admin-login {
-    padding: 80px 16px 40px;
+    padding: 30px 16px;
   }
 
   .admin-login__card {
     padding: 28px 20px;
-    border-radius: 24px;
-  }
-
-  .admin-login__icon {
-    width: 58px;
-    height: 58px;
+    border-radius: 12px;
   }
 
   .admin-login__card h1 {
-    font-size: clamp(2rem, 10vw, 2.8rem);
+    font-size: clamp(1.7rem, 7.5vw, 2rem);
+  }
+}
+.admin-login__form button:hover {
+  background: #f6d8a3;
+}
+
+@media (max-width: 760px) {
+  .admin-login {
+    background-image:
+      linear-gradient(90deg, #0e0d0cd9, #0e0d0c66),
+      url("../../assets/images/hero/twilight-small.webp");
   }
 }

@@ -1,97 +1,86 @@
 import { Link } from "react-router-dom";
-import {
-  FaEnvelope,
-  FaFacebook,
-  FaInstagram,
-  FaLinkedin,
-  FaMapMarkerAlt,
-  FaPhone,
-} from "react-icons/fa";
+import { FiArrowUp, FiArrowUpRight } from "react-icons/fi";
+import { FaFacebook, FaWhatsapp } from "react-icons/fa";
 import { siteData } from "../data/siteData";
 import logo from "../assets/images/logo.png";
 import "./Footer.css";
 
-const Footer = () => {
-  const year = new Date().getFullYear();
+import Facade from "./Facade";
 
+export default function Footer() {
+  const { contact, name, navLinks, social, shortName } = siteData;
   return (
     <footer className="site-footer">
-      <div className="site-footer__container">
+      <div className="site-footer__grid">
         <div className="site-footer__brand">
-          <Link to="/" className="site-footer__logo">
-            <img src={logo} alt={`${siteData.name} logo`} />
-            <span>{siteData.name}</span>
+          <Link className="site-footer__logo" to="/" aria-label={name}>
+            <img loading="lazy" src={logo} alt="" width="72" height="62" />
+            <span>
+              {shortName}
+              <small>Real Estate</small>
+            </span>
           </Link>
-
-          <p>{siteData.description}</p>
-
-          <div className="site-footer__social" aria-label="Social links">
-            <a
-              href={siteData.social.facebook}
-              target="_blank"
-              rel="noreferrer"
-              aria-label="Facebook"
-            >
-              <FaFacebook />
-            </a>
-            <a
-              href={siteData.social.instagram}
-              target="_blank"
-              rel="noreferrer"
-              aria-label="Instagram"
-            >
-              <FaInstagram />
-            </a>
-            <a
-              href={siteData.social.linkedin}
-              target="_blank"
-              rel="noreferrer"
-              aria-label="LinkedIn"
-            >
-              <FaLinkedin />
-            </a>
-          </div>
+          <Facade className="site-footer__facade" />
         </div>
-
-        <div className="site-footer__column">
-          <h2>Quick Links</h2>
-          <ul>
-            {siteData.navLinks.map((link) => (
-              <li key={link.path}>
-                <Link to={link.path}>{link.label}</Link>
-              </li>
-            ))}
-          </ul>
+        <nav aria-label="Footer">
+          <h2>Explore</h2>
+          {navLinks.map((link) => (
+            <Link key={link.path} to={link.path}>
+              {link.label}
+            </Link>
+          ))}
+        </nav>
+        <div className="site-footer__office">
+          <h2>Our office</h2>
+          <p>{contact.address}</p>
+          <p>
+            {contact.officeDays}
+            <br />
+            {contact.officeHours}
+          </p>
+          <Link to="/contact">
+            Contact us <FiArrowUpRight aria-hidden="true" />
+          </Link>
         </div>
-
-        <div className="site-footer__column">
-          <h2>Contact Info</h2>
-
-          <address className="site-footer__contact">
-            <a href={siteData.contact.phoneHref}>
-              <FaPhone />
-              <span>{siteData.contact.phone}</span>
+        <div>
+          <h2>Get in touch</h2>
+          <address>
+            <a className="site-footer__phone" href={contact.phoneHref}>
+              {contact.phone}
             </a>
-
-            <a href={siteData.contact.emailHref}>
-              <FaEnvelope />
-              <span>{siteData.contact.email}</span>
-            </a>
-
-            <p>
-              <FaMapMarkerAlt />
-              <span>{siteData.contact.address}</span>
-            </p>
+            <a href={contact.emailHref}>{contact.email}</a>
+            <div className="site-footer__social">
+              <a href={social.facebook} target="_blank" rel="noreferrer">
+                <FaFacebook aria-hidden="true" />
+                Facebook
+              </a>
+              <a href={contact.whatsappHref} target="_blank" rel="noreferrer">
+                <FaWhatsapp aria-hidden="true" />
+                WhatsApp
+              </a>
+            </div>
           </address>
         </div>
       </div>
-
       <div className="site-footer__bottom">
-        <p>&copy; {year} {siteData.name}. All rights reserved.</p>
-        <p>Built for premium property experiences.</p>
+        <span>
+          © {new Date().getFullYear()} {name}. All rights reserved.
+        </span>
+        <button
+          type="button"
+          onClick={() =>
+            window.scrollTo({
+              top: 0,
+              behavior: window.matchMedia("(prefers-reduced-motion: reduce)")
+                .matches
+                ? "instant"
+                : "smooth",
+            })
+          }
+        >
+          Back to top <FiArrowUp aria-hidden="true" />
+        </button>
       </div>
     </footer>
   );
-};
-
-export default Footer;
+}

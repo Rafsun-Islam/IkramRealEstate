@@ -1,4 +1,7 @@
-import { useEffect, useMemo, useState } from "react";
+import PropertyImage from "../components/PropertyImage";
+import { RouteSkeleton } from "../components/Loading";
+import PhotoPreview from "../components/PhotoPreview";
+import { useState } from "react";
 import { Link, Navigate, useParams } from "react-router-dom";
 import {
   FaArrowLeft,
@@ -15,15 +18,9 @@ import {
 import SEO from "../components/SEO";
 import { createProjectSchema } from "../utils/seoSchemas";
 import { getProjectBySlug } from "../services/projectService";
-import { projects as fallbackProjects } from "../data/projectsData";
+import { useQuery } from "@tanstack/react-query";
 import { siteData } from "../data/siteData";
-import { buildCloudinaryUrl, isCloudinaryUrl } from "../utils/cloudinaryUrl";
 import "./Projects.css";
-
-const buildSrcSet = (url, widths = [400, 800, 1200]) =>
-  widths
-    .map((width) => `${buildCloudinaryUrl(url, { width })} ${width}w`)
-    .join(", ");
 
 const getProjectImage = (project) => {
   return (
@@ -41,41 +38,25 @@ const getProjectGallery = (project) => {
 
 const ProjectDetails = () => {
   const { slug } = useParams();
-  const [firestoreProject, setFirestoreProject] = useState(null);
-  const [isLoadingProject, setIsLoadingProject] = useState(true);
-  const [hasCheckedFirestore, setHasCheckedFirestore] = useState(false);
-
-  useEffect(() => {
-    const loadProject = async () => {
-      try {
-        setIsLoadingProject(true);
-
-        const projectFromFirestore = await getProjectBySlug(slug);
-        setFirestoreProject(projectFromFirestore);
-      } catch (error) {
-        setFirestoreProject(null);
-      } finally {
-        setIsLoadingProject(false);
-        setHasCheckedFirestore(true);
-      }
-    };
-
-    loadProject();
-  }, [slug]);
-
-  const fallbackProject = fallbackProjects.find((item) => item.slug === slug);
-  const project = firestoreProject || fallbackProject;
-
-  const galleryImages = useMemo(() => getProjectGallery(project), [project]);
-
-  if (isLoadingProject) {
+  const [previewIndex, setPreviewIndex] = useState(null);
+  const {
+    data: project,
+    isError,
+    isPending,
+  } = useQuery({
+    queryKey: ["project", slug],
+    queryFn: () => getProjectBySlug(slug),
+    staleTime: 0,
+  });
+  if (isPending) return <RouteSkeleton detail />;
+  if (isError) {
     return (
-      <div className="project-details-page">
+      <div className="property-page project-details-page">
         <section className="section project-details-content">
           <div className="container">
             <div className="projects-empty">
-              <h2>Loading project...</h2>
-              <p>Please wait while we load project details.</p>
+              <h2>Project unavailable</h2>
+              <Link to="/projects">Back to projects</Link>
             </div>
           </div>
         </section>
@@ -83,10 +64,11 @@ const ProjectDetails = () => {
     );
   }
 
-  if (hasCheckedFirestore && !project) {
+  if (!project) {
     return <Navigate to="/projects" replace />;
   }
 
+  const galleryImages = getProjectGallery(project);
   const specs = [
     {
       label: "Property Type",
@@ -94,7 +76,7 @@ const ProjectDetails = () => {
       icon: FaBuilding,
     },
     {
-      label: "Apartment Size",
+      label: "Floor area",
       value: project.size || "On request",
       icon: FaRulerCombined,
     },
@@ -121,7 +103,6 @@ const ProjectDetails = () => {
   ];
 
   const heroImageUrl = getProjectImage(project);
-  const heroIsCloudinary = isCloudinaryUrl(heroImageUrl);
 
   return (
     <>
@@ -135,87 +116,79 @@ const ProjectDetails = () => {
         image={project.coverImage || project.image || project.images?.[0]?.url}
         structuredData={createProjectSchema(project)}
       />
-      <section className="pd-hero">
-        <div className="pd-hero__media">
-          <img
-            src={
-              heroIsCloudinary
-                ? buildCloudinaryUrl(heroImageUrl, { width: 1600 })
-                : heroImageUrl
-            }
-            srcSet={
-              heroIsCloudinary
-                ? buildSrcSet(heroImageUrl, [800, 1200, 1600, 2000])
-                : undefined
-            }
-            sizes={
-              heroIsCloudinary ? "(max-width: 768px) 100vw, 1600px" : undefined
-            }
-            alt={`${project.title} project`}
-            fetchPriority="high"
-            decoding="async"
-            width="1600"
-            height="1000"
-          />
-        </div>
-
-        <div className="pd-hero__overlay" />
-
-        <div className="pd-hero__container">
-          <div className="pd-hero__panel">
-            <div className="pd-hero__top">
-              <Link to="/projects" className="pd-hero__back">
-                <FaArrowLeft aria-hidden="true" />
-                Back to Projects
-              </Link>
-
-              <span className={`pd-hero__status ${project.status}`}>
-                {project.statusText}
-              </span>
-            </div>
-
-            <h1>{project.title}</h1>
-
-            <p>
-              <FaMapMarkerAlt aria-hidden="true" />
-              <span>{project.location}</span>
-            </p>
+      <div className="property-page project-details-page">
+        <section className="pd-hero">
+          <div className="pd-hero__media">
+            <PropertyImage
+              src={heroImageUrl}
+              sizes="100vw"
+              hero
+              alt={`${project.title} project`}
+              fetchPriority="high"
+              decoding="async"
+              width="1600"
+              height="1000"
+            />
           </div>
-        </div>
-      </section>
 
-      <div className="project-details-page">
+          <div className="pd-hero__overlay" />
+
+          <div className="pd-hero__container">
+            <div className="pd-hero__panel">
+              <div className="pd-hero__top">
+                <Link to="/projects" className="pd-hero__back">
+                  <FaArrowLeft aria-hidden="true" />
+                  Back to Projects
+                </Link>
+
+                <span className={`pd-hero__status ${project.status}`}>
+                  {project.statusText}
+                </span>
+              </div>
+
+              <h1>{project.title}</h1>
+
+              <p>
+                <FaMapMarkerAlt aria-hidden="true" />
+                <span>{project.location}</span>
+              </p>
+            </div>
+          </div>
+        </section>
         <section className="section project-details-content">
           <div className="container project-details-grid">
             <div className="project-details-main">
+              {previewIndex !== null && (
+                <PhotoPreview
+                  items={galleryImages.map((url, i) => ({
+                    url,
+                    title: project.title,
+                    category: `Photo ${i + 1} of ${galleryImages.length}`,
+                  }))}
+                  start={previewIndex}
+                  onClose={() => setPreviewIndex(null)}
+                />
+              )}
               {galleryImages.length > 0 && (
                 <div className="project-details-gallery">
                   {galleryImages.map((image, index) => {
-                    const isCloud = isCloudinaryUrl(image);
                     return (
-                      <img
-                        key={`${project.slug}-${index}`}
-                        src={
-                          isCloud
-                            ? buildCloudinaryUrl(image, { width: 800 })
-                            : image
-                        }
-                        srcSet={
-                          isCloud
-                            ? buildSrcSet(image, [400, 800, 1200])
-                            : undefined
-                        }
-                        sizes={
-                          isCloud
-                            ? "(max-width: 600px) 90vw, (max-width: 1200px) 45vw, 600px"
-                            : undefined
-                        }
-                        alt={`${project.title} gallery ${index + 1}`}
-                        loading={index === 0 ? "eager" : "lazy"}
-                        decoding="async"
-                        width="800"
-                        height="600"
-                      />
+                      <button
+                        type="button"
+                        key={index}
+                        onClick={() => setPreviewIndex(index)}
+                        aria-label={"View photo " + (index + 1)}
+                      >
+                        <PropertyImage
+                          src={image}
+                          sizes="(max-width:820px) 28vw, 17vw"
+                          alt={`${project.title} gallery ${index + 1}`}
+                          loading="lazy"
+                          decoding="async"
+                          width="800"
+                          height="600"
+                        />
+                      </button>
                     );
                   })}
                 </div>
@@ -233,7 +206,7 @@ const ProjectDetails = () => {
                 <div className="project-details-panel">
                   <span className="eyebrow">Key Features</span>
 
-                  <h2>Designed for comfort and long-term value</h2>
+                  <h2>Property features</h2>
 
                   <div className="project-details-list">
                     {project.features.map((feature) => (
@@ -250,7 +223,7 @@ const ProjectDetails = () => {
                 <div className="project-details-panel">
                   <span className="eyebrow">Amenities</span>
 
-                  <h2>Facilities included with this project</h2>
+                  <h2>Shared facilities</h2>
 
                   <div className="project-details-amenities">
                     {project.amenities.map((amenity) => (
@@ -289,8 +262,11 @@ const ProjectDetails = () => {
                   Call for Details
                 </a>
 
-                <Link to="/contact" className="project-details-contact">
-                  Request Project Information
+                <Link
+                  to={"/contact?project=" + encodeURIComponent(project.title)}
+                  className="project-details-contact"
+                >
+                  Enquire about this project
                 </Link>
               </div>
             </aside>

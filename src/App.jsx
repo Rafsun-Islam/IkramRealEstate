@@ -1,5 +1,7 @@
+import {RouteSkeleton} from "./components/Loading";
 import {
   BrowserRouter as Router,
+  Navigate,
   Routes,
   Route,
   useLocation,
@@ -12,6 +14,7 @@ import { AuthProvider } from "./context/AuthContext";
 import Navbar from "./components/Navbar";
 import Footer from "./components/Footer";
 import "./styles/App.css";
+import "./styles/PropertyPages.css";
 
 // lazy imports
 const Home = lazy(() => import("./pages/Home"));
@@ -38,7 +41,7 @@ const AppLayout = () => {
       {!isAdminRoute && <Navbar />}
 
       <main>
-        <Suspense fallback={<div className="page-loading">Loading...</div>}>
+        <Suspense fallback={<RouteSkeleton/>}>
           <Routes>
             <Route path="/" element={<Home />} />
             <Route path="/about" element={<About />} />
@@ -57,6 +60,7 @@ const AppLayout = () => {
                 </ProtectedRoute>
               }
             >
+              <Route index element={<Navigate to="dashboard" replace />} />
               <Route path="dashboard" element={<AdminDashboard />} />
               <Route path="projects" element={<AdminProjects />} />
               <Route path="gallery" element={<AdminGallery />} />
@@ -71,7 +75,7 @@ const AppLayout = () => {
       </main>
 
       {!isAdminRoute && <Footer />}
-      <Analytics />
+      {import.meta.env.VERCEL_ANALYTICS && <Analytics />}
     </div>
   );
 };
