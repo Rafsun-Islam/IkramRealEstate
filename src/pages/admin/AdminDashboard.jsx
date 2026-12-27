@@ -42,7 +42,7 @@ export default function AdminDashboard() {
     getNextPageParam: (page) => page.lastDoc ?? undefined,
   });
   const inbox = useInfiniteQuery({
-    queryKey: ["admin-messages"],
+    queryKey: ["admin-messages", "all"],
     queryFn: ({ pageParam }) =>
       getContactMessages({ pageSize: 20, lastDoc: pageParam }),
     getNextPageParam: (page) => page.lastDoc ?? undefined,
@@ -113,12 +113,10 @@ export default function AdminDashboard() {
                     {message.status === "unread" ? "Unread" : "Read"}
                     {message.createdAt?.toDate &&
                       " · " +
-                        message.createdAt
-                          .toDate()
-                          .toLocaleDateString("en-GB", {
-                            day: "numeric",
-                            month: "short",
-                          })}
+                        message.createdAt.toDate().toLocaleDateString("en-GB", {
+                          day: "numeric",
+                          month: "short",
+                        })}
                   </small>
                   <strong>{message.name}</strong>
                   <span>{message.subject}</span>

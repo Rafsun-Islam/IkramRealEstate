@@ -176,6 +176,12 @@ Firebase Storage is not required because image uploads are handled by Cloudinary
 
 Manage access through an admins document named after each Firebase UID, with enabled set to boolean true. The media API checks the Firebase ID token, token revocation, and this record on every request. The local firestore.rules file is intentionally outside Git. Back it up separately and publish it from the Firebase Console when deploying the media API. The inventory is publicly readable. All project and gallery mutations and all mediaJobs access are server-only. Keep the existing message and admin rules.
 
+## Project URLs and filtered lists
+
+The media API reserves each project URL in projectSlugs when saving. Keep this collection server-only. Use Admin Projects to rename or delete listings so the corresponding reservation is released. The admin inventory checks all project records, including those missing dates, and shows problem listings first. Saving fills missing dates with the time of the save. Review legacy records before editing.
+
+Gallery categories and message status filters have their own pagination. For newest-first filtered results use collection indexes on gallery (category ascending, createdAt descending) and messages (status ascending, createdAt descending). If an index is missing, filtering still works in document ID order. Unfiltered lists retain newest-first ordering.
+
 ## Website content
 
 Open /admin/content to change contact details, business hours, the Google Maps embed link, company figures, four FAQs and up to three featured projects. Choose Automatic to fill a position with a recent listing. Publish changes updates the website without another deployment. Verify company figures with the owner before launch.

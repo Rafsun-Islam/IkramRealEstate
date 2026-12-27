@@ -2,11 +2,10 @@ import PropertyImage from "../components/PropertyImage";
 import { CardSkeletons } from "../components/Loading";
 import PhotoPreview from "../components/PhotoPreview";
 import PageHero from "../components/PageHero";
-import { useMemo, useState } from "react";
-import { useInfiniteQuery } from "@tanstack/react-query";
+import { useState } from "react";
+import { useGallery } from "../lib/useGallery";
 import { FaExpandAlt, FaImages } from "react-icons/fa";
 
-import { getGalleryImages } from "../services/galleryService";
 import { hero3 as galleryHeroImage } from "../data/siteImages";
 import "./Gallery.css";
 import SEO from "../components/SEO";
@@ -22,36 +21,14 @@ const Gallery = () => {
   const [selectedImage, setSelectedImage] = useState(null);
 
   const {
-    data,
+    items: filteredItems,
+    filters: galleryFilters,
     isLoading,
     isError,
     fetchNextPage,
     hasNextPage,
     isFetchingNextPage,
-  } = useInfiniteQuery({
-    queryKey: ["gallery"],
-    queryFn: ({ pageParam }) =>
-      getGalleryImages({ pageSize: 12, lastDoc: pageParam }),
-    getNextPageParam: (lastPage) => lastPage.lastDoc ?? undefined,
-  });
-
-  const galleryItems = useMemo(
-    () => data?.pages.flatMap((page) => page.items) ?? [],
-    [data],
-  );
-
-  const galleryFilters = useMemo(() => {
-    const categories = galleryItems
-      .map((item) => item.category)
-      .filter(Boolean);
-    return ["All", ...new Set(categories)];
-  }, [galleryItems]);
-
-  const filteredItems = useMemo(() => {
-    if (activeFilter === "All") return galleryItems;
-    return galleryItems.filter((item) => item.category === activeFilter);
-  }, [activeFilter, galleryItems]);
-
+  } = useGallery(activeFilter, 12);
   const closeModal = () => {
     setSelectedImage(null);
   };
@@ -88,31 +65,27 @@ const Gallery = () => {
               </div>
             )}
 
-            {!isLoading && !isError && !galleryItems.length && (
-              <div className="gallery-state">
-                <h2>No photos published yet</h2>
+            {(activeFilter !== "All" || filteredItems.length > 0) && (
+              <div className="gallery-filters" aria-label="Gallery filters">
+                {galleryFilters.map((filter) => (
+                  <button
+                    type="button"
+                    key={filter}
+                    className={
+                      activeFilter === filter
+                        ? "gallery-filter is-active"
+                        : "gallery-filter"
+                    }
+                    aria-pressed={activeFilter === filter}
+                    onClick={() => setActiveFilter(filter)}
+                  >
+                    {filter}
+                  </button>
+                ))}
               </div>
             )}
-            {!isLoading && galleryItems.length > 0 && (
+            {!isLoading && !isError && (
               <>
-                <div className="gallery-filters" aria-label="Gallery filters">
-                  {galleryFilters.map((filter) => (
-                    <button
-                      type="button"
-                      key={filter}
-                      className={
-                        activeFilter === filter
-                          ? "gallery-filter is-active"
-                          : "gallery-filter"
-                      }
-                      aria-pressed={activeFilter === filter}
-                      onClick={() => setActiveFilter(filter)}
-                    >
-                      {filter}
-                    </button>
-                  ))}
-                </div>
-
                 {filteredItems.length > 0 ? (
                   <div className="gallery-grid">
                     {filteredItems.map((item) => {
@@ -157,8 +130,14 @@ const Gallery = () => {
                     <div>
                       <FaImages aria-hidden="true" />
                     </div>
-                    <h2>No images found</h2>
-                    <p>Try choosing a different gallery category.</p>
+                    <h2>
+                      {activeFilter === "All"
+                        ? "No photos published yet"
+                        : "No images found"}
+                    </h2>
+                    {activeFilter !== "All" && (
+                      <p>Try choosing a different gallery category.</p>
+                    )}
                   </div>
                 )}
 

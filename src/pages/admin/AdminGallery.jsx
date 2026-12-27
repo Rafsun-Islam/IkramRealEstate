@@ -2,14 +2,14 @@ import Dropdown from "../../components/Dropdown";
 import { mediaRequest, cleanupNotice } from "../../lib/cloudinary";
 import { AdminSkeleton } from "../../components/Loading";
 import { queryClient } from "../../lib/queryClient";
-import { useMemo, useState } from "react";
-import { useInfiniteQuery, useQuery } from "@tanstack/react-query";
+import { useState } from "react";
+import { useGallery } from "../../lib/useGallery";
+import { useQuery } from "@tanstack/react-query";
 import { FaImage, FaImages, FaPlus, FaTrash } from "react-icons/fa";
 
 import SEO from "../../components/SEO";
 import {
   deleteGalleryImage,
-  getGalleryImages,
   uploadGalleryImage,
 } from "../../services/galleryService";
 import { formatFileSize, optimizeImageToWebP } from "../../utils/imageUtils";
@@ -40,38 +40,15 @@ const AdminGallery = () => {
   const [errorMessage, setErrorMessage] = useState("");
 
   const {
-    data,
+    items: filteredImages,
+    filters,
     isLoading,
     isError,
-    refetch: refetchGallery,
+
     fetchNextPage,
     hasNextPage,
     isFetchingNextPage,
-  } = useInfiniteQuery({
-    queryKey: ["admin-gallery"],
-    initialPageParam: null,
-    queryFn: ({ pageParam }) =>
-      getGalleryImages({ pageSize: 24, lastDoc: pageParam }),
-    getNextPageParam: (page) => page.lastDoc ?? undefined,
-  });
-
-  const galleryImages = useMemo(
-    () => data?.pages.flatMap((page) => page.items) || [],
-    [data],
-  );
-
-  const filters = useMemo(() => {
-    const categories = galleryImages
-      .map((image) => image.category)
-      .filter(Boolean);
-    return ["All", ...new Set(categories)];
-  }, [galleryImages]);
-
-  const filteredImages = useMemo(() => {
-    if (activeFilter === "All") return galleryImages;
-    return galleryImages.filter((image) => image.category === activeFilter);
-  }, [activeFilter, galleryImages]);
-
+  } = useGallery(activeFilter, 24);
   const handleUploadImages = async (event) => {
     const selectedFiles = Array.from(event.target.files || []);
     if (!selectedFiles.length) return;
@@ -99,10 +76,7 @@ const AdminGallery = () => {
       const saved = selectedFiles.length - failed.length;
       if (saved) {
         setActiveFilter("All");
-        await Promise.all([
-          refetchGallery(),
-          queryClient.invalidateQueries({ queryKey: ["gallery"] }),
-        ]);
+        await queryClient.invalidateQueries({ queryKey: ["gallery"] });
       }
       setStatusMessage(
         saved ? saved + " of " + selectedFiles.length + " photos saved." : "",
@@ -142,10 +116,7 @@ const AdminGallery = () => {
 
       const result = await deleteGalleryImage(deleteTarget);
       if (result.pending) void cleanup.refetch();
-      await Promise.all([
-        refetchGallery(),
-        queryClient.invalidateQueries({ queryKey: ["gallery"] }),
-      ]);
+      await queryClient.invalidateQueries({ queryKey: ["gallery"] });
 
       setActiveFilter("All");
       setStatusMessage("Gallery photo removed. " + cleanupNotice(result));
@@ -263,7 +234,7 @@ const AdminGallery = () => {
             <p>
               {activeFilter === "All"
                 ? "Use Add photos to upload your first image."
-                : "Choose another category or load more photos."}
+                : "Choose another category."}
             </p>
           </div>
         )}

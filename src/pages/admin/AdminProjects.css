@@ -427,3 +427,10 @@
     width: 100%;
   }
 }
+
+.inventory-warning {
+  display: block;
+  margin-top: 6px;
+  color: var(--color-secondary);
+  font-weight: 600;
+}

@@ -21,6 +21,7 @@ export function invalidateProjects() {
         "project-catalog",
         "featured-projects",
         "admin-projects",
+        "admin-inventory",
       ].includes(queryKey[0]),
   });
 }

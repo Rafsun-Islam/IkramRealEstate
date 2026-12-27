@@ -98,6 +98,10 @@ async function publishGallery({ db, name }, owner, body) {
 
 async function prepareProject(tx, db, owner, ref, stored, data, name) {
   const fields = projectFields(data);
+  // Reading the same document serializes competing claims even for a brand new URL.
+  const claim = db.collection("projectSlugs").doc(fields.slug);
+  const ownerId = (await tx.get(claim)).get("projectId");
+  check(!ownerId || ownerId === ref.id, "Another project uses this URL.", 409);
   const matches = await tx.get(
     db.collection("projects").where("slug", "==", fields.slug).limit(2),
   );
@@ -144,6 +148,7 @@ async function prepareProject(tx, db, owner, ref, stored, data, name) {
       : !coverImage || coverImage === stored?.coverImage,
     "Choose a valid cover image.",
   );
+  tx.set(claim, { projectId: ref.id });
   for (const upload of uploads) tx.delete(upload);
   return {
     ...fields,
@@ -175,11 +180,25 @@ async function mutate(deps, owner, body) {
         409,
       );
     }
+    const oldClaim =
+      kind === "projects" &&
+      typeof stored?.slug === "string" &&
+      /^[a-z0-9]+(-[a-z0-9]+)*$/.test(stored.slug) &&
+      (deleting || stored.slug !== String(body.project?.slug ?? "").trim())
+        ? await tx.get(db.collection("projectSlugs").doc(stored.slug))
+        : null;
     const next = deleting
       ? null
       : await prepareProject(tx, db, owner, ref, stored, body.project, name);
+    if (oldClaim?.get("projectId") === ref.id) tx.delete(oldClaim.ref);
     if (deleting) tx.delete(ref);
-    else if (stored) tx.update(ref, next);
+    else if (stored)
+      tx.update(ref, {
+        ...next,
+        ...(!stored.createdAt?.toMillis
+          ? { createdAt: FieldValue.serverTimestamp() }
+          : {}),
+      });
     else tx.create(ref, { ...next, createdAt: FieldValue.serverTimestamp() });
     const former = kind === "gallery" ? [stored] : stored?.images || [];
     const queued = [];

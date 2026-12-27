@@ -1,6 +1,10 @@
 import { AdminSkeleton } from "../../components/Loading";
 import { useMemo, useState } from "react";
-import { useInfiniteQuery } from "@tanstack/react-query";
+import {
+  useInfiniteQuery,
+  useQuery,
+  useQueryClient,
+} from "@tanstack/react-query";
 import {
   FaEnvelope,
   FaInbox,
@@ -12,6 +16,7 @@ import {
 import {
   deleteContactMessage,
   getContactMessages,
+  getInboxCounts,
   updateMessageStatus,
 } from "../../services/contactService";
 import SEO from "../../components/SEO";
@@ -39,28 +44,32 @@ const AdminMessages = () => {
     fetchNextPage,
     hasNextPage,
     isFetchingNextPage,
-    refetch,
   } = useInfiniteQuery({
-    queryKey: ["admin-messages"],
+    queryKey: ["admin-messages", activeFilter],
+    initialPageParam: null,
+    refetchOnWindowFocus: true,
     queryFn: ({ pageParam }) =>
-      getContactMessages({ pageSize: 20, lastDoc: pageParam }),
+      getContactMessages({
+        pageSize: 20,
+        lastDoc: pageParam,
+        status: activeFilter,
+      }),
     getNextPageParam: (lastPage) => lastPage.lastDoc ?? undefined,
   });
 
-  const messages = useMemo(
+  const filteredMessages = useMemo(
     () => data?.pages?.flatMap((page) => page.items) || [],
     [data],
   );
 
-  const filteredMessages = useMemo(() => {
-    if (activeFilter === "all") return messages;
-    return messages.filter((message) => message.status === activeFilter);
-  }, [activeFilter, messages]);
-
-  const unreadCount = messages.filter(
-    (message) => message.status === "unread",
-  ).length;
-
+  const client = useQueryClient();
+  const counts = useQuery({
+    queryKey: ["admin-messages", "counts"],
+    queryFn: getInboxCounts,
+    refetchOnWindowFocus: true,
+  });
+  const refresh = () =>
+    client.invalidateQueries({ queryKey: ["admin-messages"] });
   const handleToggleReadStatus = async (message) => {
     const nextStatus = message.status === "unread" ? "read" : "unread";
 
@@ -68,7 +77,7 @@ const AdminMessages = () => {
       setStatusMessage("");
       setErrorMessage("");
       await updateMessageStatus(message.id, nextStatus);
-      await refetch();
+      await refresh();
     } catch (error) {
       setErrorMessage(error.message || "Failed to update message.");
     }
@@ -93,7 +102,7 @@ const AdminMessages = () => {
       setErrorMessage("");
 
       await deleteContactMessage(deleteTarget.id);
-      await refetch();
+      await refresh();
 
       setStatusMessage("Message deleted successfully.");
       setDeleteTarget(null);
@@ -115,13 +124,13 @@ const AdminMessages = () => {
 
         <div className="admin-messages-summary">
           <article>
-            <span>Messages loaded</span>
-            <strong>{messages.length}</strong>
+            <span>Total messages</span>
+            <strong>{counts.data?.total ?? "—"}</strong>
           </article>
 
           <article>
-            <span>Unread in this list</span>
-            <strong>{unreadCount}</strong>
+            <span>Unread messages</span>
+            <strong>{counts.data?.unread ?? "—"}</strong>
           </article>
         </div>
 
@@ -170,11 +179,9 @@ const AdminMessages = () => {
               </div>
               <h2>No messages found</h2>
               <p>
-                {hasNextPage
-                  ? "No matches in the loaded messages. Load more to check older enquiries."
-                  : activeFilter === "all"
-                    ? "Messages submitted from the contact form will appear here."
-                    : "Try another filter."}
+                {activeFilter === "all"
+                  ? "Messages submitted from the contact form will appear here."
+                  : "Try another filter."}
               </p>
             </div>
           )}

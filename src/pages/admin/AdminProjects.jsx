@@ -5,10 +5,13 @@ import { AdminSkeleton } from "../../components/Loading";
 import { invalidateProjects } from "../../lib/queryClient";
 import { useState } from "react";
 import { Link } from "react-router-dom";
-import { useInfiniteQuery } from "@tanstack/react-query";
+import { useQuery } from "@tanstack/react-query";
 import { FaEdit, FaEye, FaPlus, FaTrash } from "react-icons/fa";
 
-import { deleteProject, getProjects } from "../../services/projectService";
+import {
+  deleteProject,
+  getProjectInventory,
+} from "../../services/projectService";
 import "./AdminProjects.css";
 import SEO from "../../components/SEO";
 
@@ -25,22 +28,14 @@ const AdminProjects = () => {
   );
   const [errorMessage, setErrorMessage] = useState("");
 
+  const [limit, setLimit] = useState(20);
   const {
-    data,
+    data: inventory = [],
     isLoading,
     isError,
-    fetchNextPage,
-    hasNextPage,
-    isFetchingNextPage,
-  } = useInfiniteQuery({
-    queryKey: ["admin-projects"],
-    queryFn: ({ pageParam }) =>
-      getProjects({ pageSize: 20, lastDoc: pageParam }),
-    getNextPageParam: (lastPage) => lastPage.lastDoc ?? undefined,
-  });
-
-  const adminProjects = data?.pages?.flatMap((page) => page.items) || [];
-
+  } = useQuery({ queryKey: ["admin-inventory"], queryFn: getProjectInventory });
+  const adminProjects = inventory.slice(0, limit);
+  const flagged = inventory.filter((item) => item.issues.length).length;
   const openDeleteModal = (project) => {
     setDeleteTarget(project);
     setStatusMessage("");
@@ -94,9 +89,18 @@ const AdminProjects = () => {
         <div className="admin-projects-card">
           <div className="admin-projects-card__header">
             <strong>Project list</strong>
-            <span>{adminProjects.length} projects</span>
+            <span>
+              {inventory.length}{" "}
+              {inventory.length === 1 ? "project" : "projects"}
+            </span>
           </div>
 
+          {flagged > 0 && (
+            <div className="admin-projects-message" role="status">
+              Review the flagged listings below. Give each project a unique URL.
+              Saving a listing fills in missing dates with the current time.
+            </div>
+          )}
           {isLoading && <AdminSkeleton label="Loading Property projects" />}
 
           {!isLoading && isError && (
@@ -130,6 +134,11 @@ const AdminProjects = () => {
                       </span>
                       <h2>{project.title}</h2>
                       <p>{project.location}</p>
+                      {project.issues.length > 0 && (
+                        <small className="inventory-warning">
+                          {project.issues.join(" · ")}
+                        </small>
+                      )}
                     </div>
 
                     <div className="admin-project-row__meta">
@@ -164,15 +173,14 @@ const AdminProjects = () => {
                 ))}
               </div>
 
-              {hasNextPage && (
+              {limit < inventory.length && (
                 <div className="admin-load-more">
                   <button
                     type="button"
                     className="btn btn-secondary"
-                    onClick={() => fetchNextPage()}
-                    disabled={isFetchingNextPage}
+                    onClick={() => setLimit((n) => n + 20)}
                   >
-                    {isFetchingNextPage ? "Loading..." : "Load more"}
+                    Load more
                   </button>
                 </div>
               )}
