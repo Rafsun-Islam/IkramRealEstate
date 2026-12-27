@@ -163,11 +163,14 @@
 .estate-controls i {
   width: 90px;
   height: 2px;
-  background: linear-gradient(
-    to right,
-    var(--gold) var(--progress),
-    #fff5 var(--progress)
-  );
+  background: #fff5;
+}
+.estate-controls i::before {
+  content: "";
+  display: block;
+  height: 100%;
+  width: var(--progress);
+  background: var(--gold);
 }
 .estate-controls button {
   display: grid;
@@ -641,13 +644,18 @@
   margin-top: 26px;
   border-radius: 5px;
 }
-.visit-guide details {
+.visit-guide .question {
   border-bottom: 1px solid #e6c18344;
 }
-.visit-guide details:first-child {
+.visit-guide .question:first-child {
   border-top: 1px solid #e6c18344;
 }
-.visit-guide summary {
+.visit-guide button {
+  width: 100%;
+  text-align: left;
+  background: transparent;
+  border: 0;
+  color: inherit;
   display: flex;
   align-items: center;
   justify-content: space-between;
@@ -658,23 +666,31 @@
     serif;
   padding: 23px 0;
 }
-.visit-guide summary::-webkit-details-marker {
-  display: none;
-}
-.visit-guide summary svg {
+
+.visit-guide button svg {
   flex: none;
   color: var(--gold);
   stroke-width: 1.5;
 }
-.visit-guide details[open] svg {
+.visit-guide button[aria-expanded="true"] svg {
   transform: rotate(45deg);
 }
-.visit-guide details[open] summary,
-.visit-guide summary:hover {
+.visit-guide button[aria-expanded="true"],
+.visit-guide button:hover {
   color: var(--gold);
 }
+.visit-guide .answer {
+  height: 0;
+  overflow: hidden;
+  opacity: 0;
+}
+.visit-guide .answer[aria-hidden="false"] {
+  height: var(--answer-height, auto);
+  opacity: 1;
+}
 .visit-guide p {
-  margin: 0 0 24px;
+  margin: 0;
+  padding-bottom: 22px;
 }
 .estate-contact {
   position: relative;
@@ -724,14 +740,22 @@
       border-color 0.22s,
       box-shadow 0.22s;
   }
+  .estate-controls i::before {
+    transition: width 0.5s var(--ease-out);
+  }
+  .visit-guide .answer {
+    transition:
+      height 0.31s var(--ease-out),
+      opacity 0.2s ease;
+  }
   .scene-enter {
-    animation: estate-scene-in 750ms ease-in-out;
+    animation: estate-scene-in 620ms ease-in-out;
   }
   .estate :is(button, a),
   .finder label::before,
   .finder label > svg:last-child,
-  .visit-guide summary,
-  .visit-guide summary svg {
+  .visit-guide button,
+  .visit-guide button svg {
     transition:
       background-color 0.22s,
       color 0.22s,
@@ -1008,7 +1032,7 @@
     min-height: 0;
     aspect-ratio: 1.03;
   }
-  .visit-guide summary {
+  .visit-guide button {
     padding: 16px 0;
   }
   .estate-contact {

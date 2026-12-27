@@ -2,6 +2,7 @@ import logo from "../../assets/images/logo.png";
 import { useState } from "react";
 import { Navigate } from "react-router-dom";
 import { signInWithEmailAndPassword } from "firebase/auth";
+import { FiEye, FiEyeOff } from "react-icons/fi";
 import { FaSignInAlt } from "react-icons/fa";
 
 import { auth } from "../../lib/firebase";
@@ -16,6 +17,7 @@ const AdminLogin = () => {
     password: "",
   });
 
+  const [showPassword, setShowPassword] = useState(false);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [errorMessage, setErrorMessage] = useState("");
 
@@ -87,16 +89,30 @@ const AdminLogin = () => {
 
             <div className="admin-form-group">
               <label htmlFor="password">Password</label>
-              <input
-                id="password"
-                name="password"
-                type="password"
-                value={formData.password}
-                onChange={handleChange}
-                placeholder="Enter password"
-                autoComplete="current-password"
-                required
-              />
+              <div className="admin-password">
+                <input
+                  id="password"
+                  name="password"
+                  type={showPassword ? "text" : "password"}
+                  value={formData.password}
+                  onChange={handleChange}
+                  placeholder="Enter password"
+                  autoComplete="current-password"
+                  required
+                />
+                <button
+                  type="button"
+                  aria-controls="password"
+                  aria-label={showPassword ? "Hide password" : "Show password"}
+                  onClick={() => setShowPassword((visible) => !visible)}
+                >
+                  {showPassword ? (
+                    <FiEyeOff aria-hidden="true" />
+                  ) : (
+                    <FiEye aria-hidden="true" />
+                  )}
+                </button>
+              </div>
             </div>
 
             {(!auth || errorMessage || accessError) && (

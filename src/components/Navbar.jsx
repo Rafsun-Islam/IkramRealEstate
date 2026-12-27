@@ -1,7 +1,7 @@
 import Facade from "./Facade";
-import { useEffect, useState } from "react";
+import { useEffect, useLayoutEffect, useState } from "react";
 import { NavLink, Link } from "react-router-dom";
-import { FiMenu, FiX, FiPhone } from "react-icons/fi";
+import { FiPhone } from "react-icons/fi";
 import { siteData } from "../data/siteData";
 import logo from "../assets/images/logo.png";
 import "./Navbar.css";
@@ -24,8 +24,14 @@ const Navbar = () => {
     return () => window.removeEventListener("scroll", handleScroll);
   }, []);
 
-  useEffect(() => {
+  useLayoutEffect(() => {
     if (!isOpen) return;
+    const root = document.documentElement;
+    const { overflow, scrollbarGutter } = root.style;
+    // Reserve space only for scrollbars that already occupy layout width.
+    if (window.innerWidth > root.clientWidth)
+      root.style.scrollbarGutter = "stable";
+    root.style.overflow = "hidden";
     const onKey = (event) => {
       if (event.key === "Escape") {
         closeMenu();
@@ -37,14 +43,13 @@ const Navbar = () => {
     document.addEventListener("keydown", onKey);
     const background = document.querySelectorAll(".app > main, .app > footer");
     background.forEach((el) => (el.inert = true));
-    const overflow = document.body.style.overflow;
-    document.body.style.overflow = "hidden";
 
     return () => {
+      root.style.overflow = overflow;
+      root.style.scrollbarGutter = scrollbarGutter;
       desktop.removeEventListener("change", closeMenu);
       document.removeEventListener("keydown", onKey);
       background.forEach((el) => (el.inert = false));
-      document.body.style.overflow = overflow;
     };
   }, [isOpen]);
 
@@ -66,7 +71,19 @@ const Navbar = () => {
           aria-expanded={isOpen}
           aria-controls="primary-navigation"
         >
-          {isOpen ? <FiX /> : <FiMenu />}
+          <svg
+            width="26"
+            height="26"
+            viewBox="0 0 24 24"
+            stroke="currentColor"
+            strokeWidth="2"
+            strokeLinecap="round"
+            aria-hidden="true"
+          >
+            <line x1="3" x2="21" y1="6" y2="6" />
+            <line x1="3" x2="21" y1="12" y2="12" />
+            <line x1="3" x2="21" y1="18" y2="18" />
+          </svg>
         </button>
 
         <nav

@@ -55,17 +55,22 @@ const slideDelay = 6000;
 function Hero() {
   const hero = useRef(null);
   const [visible, setVisible] = useState(true);
-  const [ready, setReady] = useState(null);
-  const [{ slide, previous }, setScene] = useState({
+  const [{ slide, previous, ready, frame }, setScene] = useState({
     slide: 0,
     previous: null,
+    ready: false,
+    frame: 0,
+    failures: 0,
   });
   const [paused, setPaused] = useState(
     () => window.matchMedia("(prefers-reduced-motion: reduce)").matches,
   );
   function move(step) {
-    setScene(({ slide }) => ({
-      previous: slide,
+    setScene(({ slide, previous, ready, frame }) => ({
+      previous: ready ? { slide, frame } : previous,
+      ready: false,
+      frame: frame + 1,
+      failures: 0,
       slide: (slide + step + slides.length) % slides.length,
     }));
   }
@@ -84,7 +89,7 @@ function Hero() {
     };
   }, []);
   useEffect(() => {
-    if (paused || !visible || ready !== slide) return;
+    if (paused || !visible || !ready) return;
     const preload = window.setTimeout(() => {
       if (navigator.connection?.saveData) return;
       const next = new Image();
@@ -104,29 +109,56 @@ function Hero() {
     <section className="estate-hero" aria-label="Property showcase" ref={hero}>
       {previous !== null && (
         <img
-          key={previous}
+          key={previous.frame}
           className="estate-scene"
-          {...slides[previous].image}
+          {...slides[previous.slide].image}
           alt=""
         />
       )}
       <img
-        key={slide}
+        key={frame}
         className={
-          previous === null || ready !== slide
+          previous === null || !ready
             ? "estate-scene"
             : "estate-scene scene-enter"
         }
         {...slides[slide].image}
-        style={{ opacity: ready === slide ? 1 : 0 }}
+        style={{ opacity: ready ? 1 : 0 }}
         onLoad={(event) => {
           hero.current?.style.setProperty(
             "--scene",
             'url("' + event.currentTarget.currentSrc + '")',
           );
-          setReady(slide);
+          setScene((current) =>
+            current.frame === frame
+              ? { ...current, ready: true, failures: 0 }
+              : current,
+          );
         }}
-        onError={() => setReady(slide)}
+        onError={() =>
+          setScene((current) => {
+            if (
+              current.frame !== frame ||
+              current.failures >= slides.length - 1
+            )
+              return current;
+            const next = (slide + 1) % slides.length;
+            if (current.previous?.slide === next)
+              return {
+                ...current.previous,
+                ready: true,
+                previous: null,
+                failures: 0,
+              };
+            return {
+              ...current,
+              slide: next,
+              frame: frame + 1,
+              ready: false,
+              failures: current.failures + 1,
+            };
+          })
+        }
         alt={slides[slide].alt}
         fetchPriority="high"
       />
@@ -409,6 +441,21 @@ const questions = [
 ];
 
 function VisitGuide() {
+  const [active, setActive] = useState(0);
+  const list = useRef(null);
+  useEffect(() => {
+    const element = list.current;
+    const answers = Array.from(element.querySelectorAll("p"));
+    // Reserve one answer slot, including after a font or viewport change.
+    const measure = () => {
+      const height = Math.max(...answers.map((answer) => answer.offsetHeight));
+      element.style.setProperty("--answer-height", height + "px");
+    };
+    measure();
+    const observer = new ResizeObserver(measure);
+    answers.forEach((answer) => observer.observe(answer));
+    return () => observer.disconnect();
+  }, []);
   return (
     <section className="estate-wrap visit-guide">
       <div>
@@ -430,15 +477,27 @@ function VisitGuide() {
           decoding="async"
         />
       </div>
-      <div>
-        {questions.map(([question, answer]) => (
-          <details key={question} name="visit-guide">
-            <summary>
+      <div className="questions" ref={list}>
+        {questions.map(([question, answer], index) => (
+          <div className="question" key={question}>
+            <button
+              type="button"
+              aria-expanded={active === index}
+              aria-disabled={active === index}
+              aria-controls={"answer-" + index}
+              onClick={() => setActive(index)}
+            >
               {question}
-              <FiPlus />
-            </summary>
-            <p>{answer}</p>
-          </details>
+              <FiPlus aria-hidden="true" />
+            </button>
+            <div
+              className="answer"
+              id={"answer-" + index}
+              aria-hidden={active !== index}
+            >
+              <p>{answer}</p>
+            </div>
+          </div>
         ))}
       </div>
     </section>

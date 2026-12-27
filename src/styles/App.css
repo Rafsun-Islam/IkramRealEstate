@@ -45,6 +45,11 @@ main {
 :root {
   --ease-out: cubic-bezier(0.22, 0.76, 0.29, 1);
 }
+@keyframes page-arrive {
+  from {
+    opacity: 0.36;
+  }
+}
 @keyframes enter-content {
   from {
     opacity: 0;
@@ -58,7 +63,7 @@ main {
 }
 @keyframes enter-section {
   from {
-    opacity: 0.55;
+    opacity: 0.74;
     translate: 0 14px;
   }
   to {
@@ -67,12 +72,18 @@ main {
   }
 }
 @media (prefers-reduced-motion: no-preference) {
+  .estate,
+  .property-page,
+  .admin-content,
+  .admin-login {
+    animation: page-arrive 0.28s ease-out;
+  }
   .estate-hero > .estate-wrap,
   .page-hero > .container,
   .pd-hero__panel,
   .not-found-page__card,
   .admin-login__card {
-    animation: enter-content 0.44s var(--ease-out);
+    animation: enter-content 0.36s var(--ease-out);
   }
   .admin-page-header,
   .gallery-modal[open],
@@ -99,7 +110,7 @@ main {
     .site-footer__grid > * {
       animation: enter-section linear both;
       animation-timeline: view();
-      animation-range: entry 0% entry 24%;
+      animation-range: entry 0% entry 40%;
     }
   }
   .app
@@ -109,7 +120,7 @@ main {
       .admin-secondary-action,
       .admin-gallery-upload-button,
       .admin-save-button,
-      .admin-login__form button,
+      .admin-login__form button[type="submit"],
       .btn,
       .submit-button,
       .projects-card__link,
@@ -136,7 +147,7 @@ main {
         .admin-secondary-action,
         .admin-gallery-upload-button,
         .admin-save-button,
-        .admin-login__form button,
+        .admin-login__form button[type="submit"],
         .btn,
         .submit-button,
         .projects-card__link,
