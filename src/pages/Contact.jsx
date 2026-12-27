@@ -106,7 +106,14 @@ const Contact = () => {
     setSubmitStatus({ type: "", message: "" });
 
     try {
-      await createContactMessage(result.data);
+      const error = await createContactMessage(
+        result.data,
+        event.currentTarget.elements.website.value,
+      );
+      if (error) {
+        setSubmitStatus({ type: "error", message: error });
+        return;
+      }
       void queryClient.invalidateQueries({ queryKey: ["admin-messages"] });
 
       setSubmitStatus({
@@ -158,6 +165,15 @@ const Contact = () => {
               </p>
 
               <form className="contact-form" onSubmit={handleSubmit}>
+                <label hidden aria-hidden="true">
+                  Leave blank
+                  <input
+                    type="text"
+                    name="website"
+                    tabIndex={-1}
+                    autoComplete="off"
+                  />
+                </label>
                 <div className="form-row">
                   <div className="form-group">
                     <label htmlFor="name">Full Name *</label>

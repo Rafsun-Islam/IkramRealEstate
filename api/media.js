@@ -1,7 +1,8 @@
 import { timingSafeEqual } from "node:crypto";
 import { Buffer } from "node:buffer";
 import { env } from "node:process";
-import { cert, initializeApp, getApps } from "firebase-admin/app";
+import { firebaseAdmin } from "../server/firebase.js";
+import { pruneGuards } from "../server/enquiries.js";
 import { getAuth } from "firebase-admin/auth";
 import { getFirestore } from "firebase-admin/firestore";
 import { v2 as cloudinary } from "cloudinary";
@@ -9,23 +10,13 @@ import { check, MediaError } from "../server/media-policy.js";
 import { handleMedia, runCleanup } from "../server/media-service.js";
 
 function services() {
-  const account = JSON.parse(env.FIREBASE_SERVICE_ACCOUNT_JSON || "null");
   const name = env.VITE_CLOUDINARY_CLOUD_NAME;
   check(
-    account?.project_id &&
-      account.project_id === env.VITE_FIREBASE_PROJECT_ID &&
-      name &&
-      env.CLOUDINARY_API_KEY &&
-      env.CLOUDINARY_API_SECRET,
+    name && env.CLOUDINARY_API_KEY && env.CLOUDINARY_API_SECRET,
     "Media service is not configured.",
     503,
   );
-  const app =
-    getApps().find((item) => item.name === "media") ||
-    initializeApp(
-      { credential: cert(account), projectId: account.project_id },
-      "media",
-    );
+  const app = firebaseAdmin();
   cloudinary.config({
     cloud_name: name,
     api_key: env.CLOUDINARY_API_KEY,
@@ -61,7 +52,9 @@ export function createHandler(connect) {
           "Unauthorized.",
           401,
         );
-        const result = await runCleanup(connect());
+        const deps = connect();
+        const result = await runCleanup(deps);
+        await pruneGuards(deps.db);
         return res.status(200).json(result);
       }
       check(req.method === "POST", "Use POST.", 405);

@@ -178,7 +178,13 @@ Manage access through an admins document named after each Firebase UID, with ena
 
 ## Cloudinary Setup
 
-### Deployment order
+### Contact form protection
+
+Deploy the frontend and POST /api/enquiry together on Vercel. Verify a submission reaches the admin inbox, then publish the local Firestore rules in Firebase Console. Deny all browser creates on messages and all client access to enquiryGuards. Keep existing admin permissions for reading, status changes and deletion. Plain Vite does not run the API.
+
+The endpoint uses the existing Firebase service account, Vercel client IP header and CRON_SECRET for keyed guard identifiers. Rotating that secret resets active limits. Each network address can send five enquiries per ten minutes and each phone number three per thirty minutes. Identical phone, subject and message retries within ten minutes return success without another inbox entry. Expired entries stop counting immediately. The daily media cron also removes up to 400 expired guard documents per run.
+
+## Deployment order
 
 1. Use a separate Firebase project and Cloudinary environment for testing. Set VITE_CLOUDINARY_CLOUD_NAME and the matching CLOUDINARY_API_KEY and CLOUDINARY_API_SECRET in Vercel. Store the entire service account JSON in FIREBASE_SERVICE_ACCOUNT_JSON for the same project as VITE_FIREBASE_PROJECT_ID. Use a dedicated account with access to read Auth users and read/write Firestore. Keep private credentials out of VITE_ variables and source control.
 2. Deploy the frontend and /api/media together. Use Vercel Preview or vercel dev for media tests. The Vite preview alone serves the UI. Confirm that both upload and delete work with disposable records and that disabling the admin blocks access.

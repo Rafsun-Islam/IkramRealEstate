@@ -1,6 +1,5 @@
 import { readPage } from "./readPage";
 import {
-  addDoc,
   collection,
   deleteDoc,
   doc,
@@ -11,15 +10,32 @@ import { database } from "../lib/firebase";
 
 const messagesCollection = () => collection(database(), "messages");
 
-export const createContactMessage = async (messageData) => {
-  const documentRef = await addDoc(messagesCollection(), {
-    ...messageData,
-    status: "unread",
-    createdAt: serverTimestamp(),
-    updatedAt: serverTimestamp(),
+export const createContactMessage = async (
+  { name, phone, email, subject, message },
+  website,
+) => {
+  const response = await fetch("/api/enquiry", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ name, phone, email, subject, message, website }),
+    signal: AbortSignal.timeout(20000),
   });
-
-  return documentRef.id;
+  if (response.status === 429) {
+    const minutes = Math.max(
+      1,
+      Math.ceil(Number(response.headers.get("Retry-After")) / 60) || 1,
+    );
+    return (
+      "Too many enquiries. Please try again in " +
+      minutes +
+      (minutes === 1 ? " minute" : " minutes") +
+      " or call us directly."
+    );
+  }
+  if (response.status === 400)
+    return "Please check your contact details and message, then try again.";
+  if (!response.ok || (await response.json()).ok !== true)
+    throw new Error("Enquiry unavailable");
 };
 
 export const getContactMessages = async ({ pageSize = 20, lastDoc } = {}) => {
