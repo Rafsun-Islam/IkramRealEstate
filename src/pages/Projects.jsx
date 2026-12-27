@@ -3,7 +3,7 @@ import { CardSkeletons } from "../components/Loading";
 import PageHero from "../components/PageHero";
 import { useMemo, useState } from "react";
 import { Link } from "react-router-dom";
-import { useInfiniteQuery } from "@tanstack/react-query";
+import { useQuery } from "@tanstack/react-query";
 import {
   FaArrowRight,
   FaBath,
@@ -15,7 +15,7 @@ import {
 } from "react-icons/fa";
 
 import SEO from "../components/SEO";
-import { getProjects } from "../services/projectService";
+import { getProjectCatalog } from "../services/projectService";
 import { projectFilters } from "../data/projectsData";
 import { twilight as heroProjectImage } from "../data/siteImages";
 import "./Projects.css";
@@ -28,25 +28,12 @@ const Projects = () => {
   const [activeFilter, setActiveFilter] = useState("all");
   const [searchTerm, setSearchTerm] = useState("");
 
+  const [visibleCount, setVisibleCount] = useState(12);
   const {
-    data,
+    data: projects = [],
     isLoading,
     isError,
-    fetchNextPage,
-    hasNextPage,
-    isFetchingNextPage,
-  } = useInfiniteQuery({
-    queryKey: ["projects"],
-    queryFn: ({ pageParam }) =>
-      getProjects({ pageSize: 12, lastDoc: pageParam }),
-    getNextPageParam: (lastPage) => lastPage.lastDoc ?? undefined,
-  });
-
-  const projects = useMemo(
-    () => data?.pages.flatMap((page) => page.items) ?? [],
-    [data],
-  );
-
+  } = useQuery({ queryKey: ["project-catalog"], queryFn: getProjectCatalog });
   const filteredProjects = useMemo(() => {
     const normalizedSearch = searchTerm.trim().toLowerCase();
 
@@ -92,7 +79,10 @@ const Projects = () => {
                   type="search"
                   placeholder="Search by project, location, or type"
                   value={searchTerm}
-                  onChange={(event) => setSearchTerm(event.target.value)}
+                  onChange={(event) => {
+                    setSearchTerm(event.target.value);
+                    setVisibleCount(12);
+                  }}
                   aria-label="Search projects"
                 />
               </div>
@@ -108,7 +98,10 @@ const Projects = () => {
                         : "projects-filter"
                     }
                     aria-pressed={activeFilter === filter.value}
-                    onClick={() => setActiveFilter(filter.value)}
+                    onClick={() => {
+                      setActiveFilter(filter.value);
+                      setVisibleCount(12);
+                    }}
                   >
                     {filter.label}
                   </button>
@@ -130,7 +123,7 @@ const Projects = () => {
             {!isLoading && filteredProjects.length > 0 ? (
               <>
                 <div className="projects-grid">
-                  {filteredProjects.map((project) => {
+                  {filteredProjects.slice(0, visibleCount).map((project) => {
                     const imageUrl = getProjectImage(project);
 
                     return (
@@ -214,15 +207,14 @@ const Projects = () => {
               </>
             ) : null}
 
-            {hasNextPage && (
+            {filteredProjects.length > visibleCount && (
               <div className="projects-load-more">
                 <button
                   type="button"
                   className="btn btn-secondary"
-                  onClick={() => fetchNextPage()}
-                  disabled={isFetchingNextPage}
+                  onClick={() => setVisibleCount((n) => n + 12)}
                 >
-                  {isFetchingNextPage ? "Loading..." : "Load more projects"}
+                  Load more projects
                 </button>
               </div>
             )}
@@ -230,7 +222,7 @@ const Projects = () => {
               <div className="projects-empty">
                 <h2>
                   {projects.length
-                    ? "No matching projects on this page"
+                    ? "No matching projects"
                     : "No projects published yet"}
                 </h2>
                 <p>

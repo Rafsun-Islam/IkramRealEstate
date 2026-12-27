@@ -170,13 +170,16 @@ const AdminMessages = () => {
               </div>
               <h2>No messages found</h2>
               <p>
-                Messages submitted from the contact form will appear here
-                automatically.
+                {hasNextPage
+                  ? "No matches in the loaded messages. Load more to check older enquiries."
+                  : activeFilter === "all"
+                    ? "Messages submitted from the contact form will appear here."
+                    : "Try another filter."}
               </p>
             </div>
           )}
 
-          {!isLoading && !isError && filteredMessages.length > 0 && (
+          {!isLoading && !isError && (
             <>
               <div className="admin-message-list">
                 {filteredMessages.map((message) => (

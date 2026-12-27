@@ -1,14 +1,10 @@
+import { readPage } from "./readPage";
 import {
   addDoc,
   collection,
   deleteDoc,
   doc,
-  getDocsFromServer,
-  orderBy,
-  query,
   serverTimestamp,
-  startAfter,
-  limit as firestoreLimit,
 } from "firebase/firestore";
 import { database } from "../lib/firebase";
 import { uploadImageToCloudinary } from "../lib/cloudinary";
@@ -16,25 +12,7 @@ import { uploadImageToCloudinary } from "../lib/cloudinary";
 const galleryCollection = () => collection(database(), "gallery");
 
 export const getGalleryImages = async ({ pageSize = 12, lastDoc } = {}) => {
-  let q = query(
-    galleryCollection(),
-    orderBy("createdAt", "desc"),
-    firestoreLimit(pageSize),
-  );
-  if (lastDoc)
-    q = query(
-      galleryCollection(),
-      orderBy("createdAt", "desc"),
-      startAfter(lastDoc),
-      firestoreLimit(pageSize),
-    );
-
-  const snapshot = await getDocsFromServer(q);
-
-  return {
-    items: snapshot.docs.map((doc) => ({ id: doc.id, ...doc.data() })),
-    lastDoc: snapshot.docs[snapshot.docs.length - 1] || null,
-  };
+  return readPage(galleryCollection(), pageSize, lastDoc);
 };
 
 export const createGalleryImage = async (imageData) => {

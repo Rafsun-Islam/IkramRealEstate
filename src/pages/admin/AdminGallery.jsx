@@ -1,7 +1,7 @@
 import { AdminSkeleton } from "../../components/Loading";
 import { queryClient } from "../../lib/queryClient";
 import { useMemo, useState } from "react";
-import { useQuery } from "@tanstack/react-query";
+import { useInfiniteQuery } from "@tanstack/react-query";
 import { FaImage, FaImages, FaPlus, FaTrash } from "react-icons/fa";
 
 import SEO from "../../components/SEO";
@@ -42,12 +42,21 @@ const AdminGallery = () => {
     isLoading,
     isError,
     refetch: refetchGallery,
-  } = useQuery({
+    fetchNextPage,
+    hasNextPage,
+    isFetchingNextPage,
+  } = useInfiniteQuery({
     queryKey: ["admin-gallery"],
-    queryFn: () => getGalleryImages({ pageSize: 200 }),
+    initialPageParam: null,
+    queryFn: ({ pageParam }) =>
+      getGalleryImages({ pageSize: 24, lastDoc: pageParam }),
+    getNextPageParam: (page) => page.lastDoc ?? undefined,
   });
 
-  const galleryImages = useMemo(() => data?.items || [], [data]);
+  const galleryImages = useMemo(
+    () => data?.pages.flatMap((page) => page.items) || [],
+    [data],
+  );
 
   const filters = useMemo(() => {
     const categories = galleryImages
@@ -124,6 +133,7 @@ const AdminGallery = () => {
         queryClient.invalidateQueries({ queryKey: ["gallery"] }),
       ]);
 
+      setActiveFilter("All");
       setStatusMessage("Gallery image deleted successfully.");
       setDeleteTarget(null);
     } catch (error) {
@@ -211,7 +221,7 @@ const AdminGallery = () => {
           </div>
         )}
 
-        {!isLoading && filteredImages.length === 0 && (
+        {!isLoading && !isError && filteredImages.length === 0 && (
           <div className="admin-gallery-empty">
             <div>
               <FaImages aria-hidden="true" />
@@ -219,8 +229,9 @@ const AdminGallery = () => {
 
             <h2>No gallery images found</h2>
             <p>
-              Upload images using the Add Images button. Images will be
-              optimized and uploaded to Cloudinary automatically.
+              {activeFilter === "All"
+                ? "Use Add photos to upload your first image."
+                : "Choose another category or load more photos."}
             </p>
           </div>
         )}
@@ -268,6 +279,18 @@ const AdminGallery = () => {
           </div>
         )}
 
+        {hasNextPage && (
+          <div className="admin-load-more">
+            <button
+              type="button"
+              className="btn btn-secondary"
+              disabled={isFetchingNextPage}
+              onClick={() => fetchNextPage()}
+            >
+              {isFetchingNextPage ? "Loading..." : "Load more photos"}
+            </button>
+          </div>
+        )}
         {deleteTarget && (
           <div className="admin-delete-modal" role="dialog" aria-modal="true">
             <button

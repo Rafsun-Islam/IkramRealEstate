@@ -1,3 +1,4 @@
+import { readPage } from "./readPage";
 import {
   addDoc,
   collection,
@@ -11,7 +12,6 @@ import {
   serverTimestamp,
   updateDoc,
   where,
-  startAfter,
 } from "firebase/firestore";
 import { database } from "../lib/firebase";
 
@@ -20,25 +20,7 @@ import { uploadImageToCloudinary } from "../lib/cloudinary";
 const projectsCollection = () => collection(database(), "projects");
 
 export const getProjects = async ({ pageSize = 12, lastDoc } = {}) => {
-  let q = query(
-    projectsCollection(),
-    orderBy("createdAt", "desc"),
-    firestoreLimit(pageSize),
-  );
-  if (lastDoc)
-    q = query(
-      projectsCollection(),
-      orderBy("createdAt", "desc"),
-      startAfter(lastDoc),
-      firestoreLimit(pageSize),
-    );
-
-  const snapshot = await getDocsFromServer(q);
-
-  return {
-    items: snapshot.docs.map((doc) => ({ id: doc.id, ...doc.data() })),
-    lastDoc: snapshot.docs[snapshot.docs.length - 1] || null,
-  };
+  return readPage(projectsCollection(), pageSize, lastDoc);
 };
 
 export const getProjectById = async (projectId) => {
@@ -50,8 +32,8 @@ export const getProjectById = async (projectId) => {
   }
 
   return {
-    id: snapshot.id,
     ...snapshot.data(),
+    id: snapshot.id,
   };
 };
 
@@ -113,14 +95,23 @@ export const uploadProjectImages = async (optimizedImages, slug) => {
   };
 };
 
-export const getProjectBySlug = async (slug) => {
+async function findProjectsBySlug(slug) {
   const projectsQuery = query(
     projectsCollection(),
     where("slug", "==", slug),
-    firestoreLimit(1),
+    firestoreLimit(2),
   );
+  return getDocsFromServer(projectsQuery);
+}
 
-  const snapshot = await getDocsFromServer(projectsQuery);
+export async function isProjectSlugAvailable(slug, id) {
+  const snapshot = await findProjectsBySlug(slug);
+  return snapshot.docs.every((item) => item.id === id);
+}
+
+export const getProjectBySlug = async (slug) => {
+  const snapshot = await findProjectsBySlug(slug);
+  if (snapshot.size > 1) throw new Error("Multiple projects share this URL.");
 
   if (snapshot.empty) {
     return null;
@@ -129,8 +120,8 @@ export const getProjectBySlug = async (slug) => {
   const projectDoc = snapshot.docs[0];
 
   return {
-    id: projectDoc.id,
     ...projectDoc.data(),
+    id: projectDoc.id,
   };
 };
 
@@ -144,8 +135,8 @@ export const getFeaturedProjects = async (limitCount = 3) => {
   const snapshot = await getDocsFromServer(projectsQuery);
 
   return snapshot.docs.map((document) => ({
-    id: document.id,
     ...document.data(),
+    id: document.id,
   }));
 };
 
@@ -154,5 +145,5 @@ export async function getProjectCatalog() {
   const snapshot = await getDocsFromServer(
     query(projectsCollection(), orderBy("createdAt", "desc")),
   );
-  return snapshot.docs.map((item) => ({ id: item.id, ...item.data() }));
+  return snapshot.docs.map((item) => ({ ...item.data(), id: item.id }));
 }

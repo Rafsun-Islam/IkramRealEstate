@@ -169,7 +169,7 @@ Firebase Storage is not required because image uploads are handled by Cloudinary
 
 ### Access and deployment
 
-Read [the Firebase rollout checklist](FIREBASE-SETUP.md) before deploying. The authoritative policy is [firestore.rules](firestore.rules). The app verifies an enabled, owner-managed admins document for the signed-in UID. Email and password alone do not grant access. Deploy the rules separately from Vercel.
+Read the [release checklist](RELEASE-CHECKLIST.md) before deploying. The authoritative policy is [firestore.rules](firestore.rules). The app verifies an enabled, owner-managed admins document for the signed-in UID. Deploy the rules separately from Vercel.
 
 ## Cloudinary Setup
 

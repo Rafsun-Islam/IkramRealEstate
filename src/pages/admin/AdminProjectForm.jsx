@@ -10,6 +10,7 @@ import { formatFileSize, optimizeImageToWebP } from "../../utils/imageUtils";
 import {
   createProject,
   getProjectById,
+  isProjectSlugAvailable,
   updateProject,
   uploadProjectImages,
 } from "../../services/projectService";
@@ -96,7 +97,9 @@ const AdminProjectForm = () => {
           location: project.location || "",
           type: project.type || "",
           status: project.status || "ongoing",
-          statusText: project.statusText || "Ongoing",
+          statusText:
+            statusOptions.find((option) => option.value === project.status)
+              ?.label || "Ongoing",
           price: project.price || "",
           size: project.size || "",
           beds: project.beds || "",
@@ -360,6 +363,12 @@ const AdminProjectForm = () => {
       setIsSaving(true);
       setSubmitMessage("");
 
+      if (!(await isProjectSlugAvailable(formData.slug, id))) {
+        setSubmitMessage(
+          "Another project uses this URL. Choose a different project URL slug.",
+        );
+        return;
+      }
       let uploadedImagesPayload = {
         coverImage: "",
         images: [],
@@ -396,7 +405,9 @@ const AdminProjectForm = () => {
         location: formData.location.trim(),
         type: formData.type.trim(),
         status: formData.status,
-        statusText: formData.statusText,
+        statusText: statusOptions.find(
+          (option) => option.value === formData.status,
+        )?.label,
         price: formData.price.trim(),
         size: formData.size.trim(),
         beds: formData.beds.trim(),
@@ -470,6 +481,7 @@ const AdminProjectForm = () => {
                 <label htmlFor="title">Project Title *</label>
                 <input
                   id="title"
+                  maxLength={160}
                   name="title"
                   type="text"
                   value={formData.title}
@@ -502,6 +514,7 @@ const AdminProjectForm = () => {
                 <label htmlFor="location">Location *</label>
                 <input
                   id="location"
+                  maxLength={200}
                   name="location"
                   type="text"
                   value={formData.location}
@@ -515,6 +528,7 @@ const AdminProjectForm = () => {
                 <label htmlFor="type">Property Type *</label>
                 <input
                   id="type"
+                  maxLength={100}
                   name="type"
                   type="text"
                   value={formData.type}
@@ -567,6 +581,7 @@ const AdminProjectForm = () => {
                 <label htmlFor="price">Price</label>
                 <input
                   id="price"
+                  maxLength={150}
                   name="price"
                   type="text"
                   value={formData.price}
@@ -588,6 +603,7 @@ const AdminProjectForm = () => {
                 <label htmlFor="size">Size</label>
                 <input
                   id="size"
+                  maxLength={150}
                   name="size"
                   type="text"
                   value={formData.size}
@@ -600,6 +616,7 @@ const AdminProjectForm = () => {
                 <label htmlFor="beds">Bedrooms</label>
                 <input
                   id="beds"
+                  maxLength={60}
                   name="beds"
                   type="text"
                   value={formData.beds}
@@ -612,6 +629,7 @@ const AdminProjectForm = () => {
                 <label htmlFor="baths">Bathrooms</label>
                 <input
                   id="baths"
+                  maxLength={60}
                   name="baths"
                   type="text"
                   value={formData.baths}
@@ -624,6 +642,7 @@ const AdminProjectForm = () => {
                 <label htmlFor="parking">Parking</label>
                 <input
                   id="parking"
+                  maxLength={150}
                   name="parking"
                   type="text"
                   value={formData.parking}
@@ -636,6 +655,7 @@ const AdminProjectForm = () => {
                 <label htmlFor="completion">Completion</label>
                 <input
                   id="completion"
+                  maxLength={100}
                   name="completion"
                   type="text"
                   value={formData.completion}
@@ -657,6 +677,7 @@ const AdminProjectForm = () => {
                 <label htmlFor="description">Short Description *</label>
                 <textarea
                   id="description"
+                  maxLength={5000}
                   name="description"
                   rows="4"
                   value={formData.description}
@@ -670,6 +691,7 @@ const AdminProjectForm = () => {
                 <label htmlFor="overview">Project Overview</label>
                 <textarea
                   id="overview"
+                  maxLength={20000}
                   name="overview"
                   rows="5"
                   value={formData.overview}
