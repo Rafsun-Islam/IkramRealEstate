@@ -1,3 +1,4 @@
+import Dropdown from "../../components/Dropdown";
 import { mediaRequest, cleanupNotice } from "../../lib/cloudinary";
 import { AdminSkeleton } from "../../components/Loading";
 import { queryClient } from "../../lib/queryClient";
@@ -182,17 +183,13 @@ const AdminGallery = () => {
           <div className="admin-gallery-category">
             <label htmlFor="gallery-category">Upload category</label>
 
-            <select
+            <Dropdown
               id="gallery-category"
+              label="Upload category"
               value={selectedCategory}
-              onChange={(event) => setSelectedCategory(event.target.value)}
-            >
-              {galleryCategories.map((category) => (
-                <option value={category} key={category}>
-                  {category}
-                </option>
-              ))}
-            </select>
+              onChange={setSelectedCategory}
+              options={galleryCategories.map((title) => ({ id: title, title }))}
+            />
           </div>
 
           <div className="admin-gallery-filters">

@@ -1,3 +1,4 @@
+import Dropdown from "../components/Dropdown";
 import { useEffect, useRef, useState, createElement } from "react";
 import { Link } from "react-router-dom";
 import { useQuery } from "@tanstack/react-query";
@@ -6,7 +7,6 @@ import {
   FiArrowRight,
   FiArrowUpRight,
   FiMapPin,
-  FiChevronDown,
   FiPhone,
   FiPause,
   FiPlay,
@@ -228,6 +228,7 @@ function Portfolio() {
   });
 
   const projects = catalog.data ?? featured.data ?? [];
+  const [choices, setChoices] = useState({});
   const [filters, setFilters] = useState(null);
   const [limit, setLimit] = useState(6);
   const results = useRef(null);
@@ -241,7 +242,7 @@ function Portfolio() {
   function search(event) {
     event.preventDefault();
     loadCatalog();
-    setFilters(Object.fromEntries(new FormData(event.currentTarget)));
+    setFilters(choices);
     setLimit(6);
     results.current.scrollIntoView({ block: "start" });
   }
@@ -253,26 +254,34 @@ function Portfolio() {
         onFocus={loadCatalog}
         onPointerDown={loadCatalog}
         onSubmit={search}
-        onReset={() => setFilters(null)}
+        onReset={() => {
+          setChoices({});
+          setFilters(null);
+        }}
       >
         {fields.map(([key, label, placeholder, Icon]) => (
-          <label key={key}>
-            {createElement(Icon)}
-            <span>{label}</span>
-            <select name={key} aria-label={label}>
-              <option value="">{placeholder}</option>
-              {[...new Set(projects.map((p) => p[key]).filter(Boolean))]
+          <Dropdown
+            key={key}
+            label={label}
+            value={choices[key] ?? ""}
+            onChange={(value) =>
+              setChoices((prev) => ({ ...prev, [key]: value }))
+            }
+            options={[
+              { id: "", title: placeholder },
+              ...[...new Set(projects.map((p) => p[key]).filter(Boolean))]
                 .sort()
-                .map((value) => (
-                  <option key={value} value={value}>
-                    {value.charAt(0).toUpperCase() + value.slice(1)}
-                  </option>
-                ))}
-            </select>
-            <FiChevronDown />
-          </label>
+                .map((id) => ({
+                  id,
+                  title: id.charAt(0).toUpperCase() + id.slice(1),
+                })),
+            ]}
+          >
+            {createElement(Icon)}
+            <span className="finder-label">{label}</span>
+          </Dropdown>
         ))}
-        <button>
+        <button className="finder-submit">
           <FiSearch />
           Search projects
         </button>

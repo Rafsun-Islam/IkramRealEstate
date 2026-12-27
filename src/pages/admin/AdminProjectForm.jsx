@@ -1,3 +1,4 @@
+import Dropdown from "../../components/Dropdown";
 import { cleanupNotice } from "../../lib/cloudinary";
 import PropertyImage from "../../components/PropertyImage";
 import { AdminSkeleton } from "../../components/Loading";
@@ -72,7 +73,6 @@ const AdminProjectForm = () => {
   const [existingCoverImage, setExistingCoverImage] = useState("");
   const [optimizedImages, setOptimizedImages] = useState([]);
   const [isOptimizingImages, setIsOptimizingImages] = useState(false);
-  const [isStatusOpen, setIsStatusOpen] = useState(false);
   const [isLoadingProject, setIsLoadingProject] = useState(isEditMode);
   const [isSaving, setIsSaving] = useState(false);
   const [loadFailed, setLoadFailed] = useState(false);
@@ -182,8 +182,6 @@ const AdminProjectForm = () => {
       status: status.value,
       statusText: status.label,
     }));
-
-    setIsStatusOpen(false);
 
     if (submitMessage) {
       setSubmitMessage("");
@@ -553,40 +551,21 @@ const AdminProjectForm = () => {
               <div className="admin-form-group">
                 <label htmlFor="status">Status *</label>
 
-                <div className="admin-status-select">
-                  <button
-                    id="status"
-                    type="button"
-                    className="admin-status-select__button"
-                    onClick={() => setIsStatusOpen((current) => !current)}
-                    aria-haspopup="listbox"
-                    aria-expanded={isStatusOpen}
-                  >
-                    <span>{formData.statusText}</span>
-                    <i aria-hidden="true" />
-                  </button>
-
-                  {isStatusOpen && (
-                    <div className="admin-status-select__menu" role="listbox">
-                      {statusOptions.map((status) => (
-                        <button
-                          key={status.value}
-                          type="button"
-                          className={
-                            formData.status === status.value
-                              ? "admin-status-select__option is-active"
-                              : "admin-status-select__option"
-                          }
-                          onClick={() => handleStatusChange(status)}
-                          role="option"
-                          aria-selected={formData.status === status.value}
-                        >
-                          {status.label}
-                        </button>
-                      ))}
-                    </div>
-                  )}
-                </div>
+                <Dropdown
+                  id="status"
+                  label="Status"
+                  options={statusOptions.map(({ label, value }) => ({
+                    id: value,
+                    title: label,
+                  }))}
+                  value={formData.status}
+                  fallback={formData.statusText}
+                  onChange={(id) =>
+                    handleStatusChange(
+                      statusOptions.find((option) => option.value === id),
+                    )
+                  }
+                />
               </div>
 
               <div className="admin-form-group">

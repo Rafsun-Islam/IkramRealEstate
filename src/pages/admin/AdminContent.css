@@ -2,7 +2,7 @@
   max-width: 1050px;
 }
 .website-editor a,
-.website-editor button:not(.admin-primary-action, .featured-trigger) {
+.website-editor button:not(.admin-primary-action, .dropdown-trigger) {
   color: var(--color-secondary);
   background: none;
   border: 0;
@@ -68,6 +68,7 @@
 }
 .website-editor label,
 .featured-field {
+  grid-template-columns: minmax(0, 1fr);
   display: grid;
   min-width: 0;
   gap: 7px;
@@ -75,7 +76,7 @@
   font-size: 13px;
   font-weight: 500;
 }
-.website-editor :is(input, textarea, .featured-trigger) {
+.website-editor :is(input, textarea) {
   color-scheme: dark;
   width: 100%;
   min-width: 0;
@@ -118,7 +119,7 @@
   .editor-fields.thirds {
     grid-template-columns: 1fr;
   }
-  .website-editor :is(input, .featured-trigger, textarea) {
+  .website-editor :is(input, textarea) {
     font-size: 16px;
   }
   .editor-actions {

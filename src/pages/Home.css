@@ -88,7 +88,7 @@
 .estate-heading button,
 .estate-about a,
 .estate-text-link,
-.finder button,
+.finder .finder-submit,
 .estate-more {
   display: inline-flex;
   align-items: center;
@@ -107,13 +107,13 @@
 .estate-hero a svg,
 .estate-actions svg,
 .estate-heading svg,
-.finder button svg {
+.finder .finder-submit svg {
   font-size: 19px;
 }
 .hero-links a:first-child,
 .estate-actions a:first-child,
 .office-links a,
-.finder button,
+.finder .finder-submit,
 .estate-more {
   box-shadow:
     inset 0 1px 0 #ffffff47,
@@ -143,7 +143,7 @@
 }
 .estate-actions a:hover,
 .hero-links a:first-child:hover,
-.finder button:hover,
+.finder .finder-submit:hover,
 .estate-more:hover {
   color: var(--ink);
   background: #f6d8a3;
@@ -200,7 +200,12 @@
   scroll-margin-top: 100px;
   color-scheme: dark;
 }
-.finder label {
+.finder .dropdown-trigger {
+  background: transparent;
+  border: 0;
+  padding: 0;
+  text-align: left;
+  font: inherit;
   display: grid;
   grid-template-columns: 30px 1fr;
   align-items: center;
@@ -210,31 +215,31 @@
   cursor: pointer;
   gap: 3px;
 }
-.finder label:first-child {
+.finder .dropdown-trigger:first-child {
   padding-left: 1vw;
 }
-.finder label + label {
+.finder .dropdown-trigger + .dropdown-trigger {
   border-left: 1px solid #ffffff26;
 }
-.finder label > svg:first-child {
+.finder .dropdown-trigger > svg:first-child {
   font-size: 21px;
   color: var(--gold);
 }
-.finder label > svg:last-child {
+.finder .dropdown-trigger > svg:last-child {
   position: absolute;
-  right: 2vw;
+  right: max(14px, 2vw);
   bottom: 4px;
   pointer-events: none;
 }
-.finder span {
+.finder .finder-label {
   font-size: 11px;
   text-transform: uppercase;
   letter-spacing: 0.16em;
   color: #d5b67d;
   font-weight: 600;
 }
-.finder select {
-  appearance: none;
+.finder .dropdown-value {
+  display: block;
   grid-column: 2;
   min-width: 0;
   width: 100%;
@@ -243,90 +248,34 @@
   font-size: 16px;
   line-height: 26px;
   border: 0;
-  padding: 0 19px 0 0;
+  padding: 0 28px 0 0;
   text-overflow: ellipsis;
   cursor: pointer;
 }
-.finder label::before {
+.finder .dropdown-trigger::before {
   content: "";
   position: absolute;
   inset: -9px 8px;
   border-radius: 7px;
   pointer-events: none;
 }
-.finder label:first-child::before {
+.finder .dropdown-trigger:first-child::before {
   left: -4px;
 }
-.finder label:hover::before {
+.finder .dropdown-trigger:hover::before {
   background: #e6c1830a;
 }
-.finder label:is(:focus-within, :has(select:open))::before {
+.finder .dropdown-trigger:is(:focus-visible, [aria-expanded="true"])::before {
   box-shadow: inset 0 0 0 1px #e6c183bb;
   background: #e6c1830e;
 }
-.finder select:focus-visible {
+.finder .dropdown-trigger:focus-visible {
   outline: none;
 }
-.finder label:focus-within > svg:last-child,
-.finder select:has(option:checked:not([value=""])) {
+.finder .dropdown-trigger[aria-expanded="true"] .dropdown-value {
   color: var(--gold);
 }
-.finder label:has(select:open) > svg:last-child {
-  transform: rotate(180deg);
-  color: var(--gold);
-}
-.finder option {
-  color: #f4efe7;
-  background: #1c1b19;
-}
-.finder option:checked {
-  color: var(--gold);
-  background: #382e20;
-}
-@supports (appearance: base-select) {
-  .finder select,
-  .finder select::picker(select) {
-    appearance: base-select;
-  }
-  .finder select {
-    display: block;
-    white-space: nowrap;
-    overflow: hidden;
-  }
-  .finder select::picker-icon {
-    display: none;
-  }
-  .finder select::picker(select) {
-    position-try-order: normal;
-    margin-block: 16px 42px;
-    padding: 5px;
-    min-width: min(225px, 85vw);
-    max-width: 90vw;
-    max-height: min(300px, 42dvh);
-    background: #1c1b19;
-    border: 1px solid #e6c18377;
-    border-radius: 8px;
-    box-shadow: 0 14px 35px #0007;
-    font: 14px/1.4 var(--font-body);
-  }
-  .finder option {
-    padding: 11px 12px;
-    cursor: pointer;
-    border-radius: 4px;
-    overflow-wrap: anywhere;
-  }
-  .finder option:hover,
-  .finder option:focus-visible {
-    background: #e6c183;
-    color: #110f0c;
-    outline: none;
-  }
-  .finder option::checkmark {
-    order: 1;
-    margin-left: auto;
-  }
-}
-.finder button {
+.finder .finder-submit {
   background: var(--gold);
   color: var(--ink);
   padding: 15px 2vw;
@@ -752,8 +701,8 @@
     animation: estate-scene-in 620ms ease-in-out;
   }
   .estate :is(button, a),
-  .finder label::before,
-  .finder label > svg:last-child,
+  .finder .dropdown-trigger::before,
+  .finder .dropdown-trigger > svg:last-child,
   .visit-guide button,
   .visit-guide button svg {
     transition:
@@ -773,7 +722,7 @@
         .office-links a,
         .estate-actions a,
         .estate-more,
-        .finder button
+        .finder .finder-submit
       ):hover {
       transform: translateY(-1px);
       box-shadow:
@@ -796,7 +745,7 @@
       svg:last-child {
       transform: translate(2px, -2px);
     }
-    .finder button:hover svg {
+    .finder .finder-submit:hover svg {
       transform: scale(1.13);
     }
     .estate-controls button:hover {
@@ -809,7 +758,7 @@
     :is(
       .hero-links a,
       .estate-actions a,
-      .finder button,
+      .finder .finder-submit,
       .office-links a,
       .estate-more
     ):active {
@@ -827,15 +776,15 @@
   .finder {
     padding: 16px;
   }
-  .finder button {
+  .finder .finder-submit {
     padding: 15px;
     font-size: 14px;
   }
-  .finder label {
+  .finder .dropdown-trigger {
     grid-template-columns: 23px 1fr;
     padding-inline: 12px;
   }
-  .finder select {
+  .finder .dropdown-value {
     font-size: 13px;
   }
 
@@ -926,34 +875,40 @@
     gap: 11px 0;
     margin-top: -30px;
   }
-  .finder label:first-child,
-  .finder button {
+  .finder .dropdown-trigger:first-child,
+  .finder .finder-submit {
     grid-column: span 2;
   }
-  .finder label:first-child {
+  .finder .dropdown-trigger:first-child {
     border-bottom: 1px solid #fff2;
     padding-bottom: 12px;
   }
-  .finder label:first-child svg:last-child {
+  .finder .dropdown-trigger > svg:last-child {
+    right: 9px;
+  }
+  .finder .dropdown-value {
+    padding-right: 25px;
+  }
+  .finder .dropdown-trigger:first-child svg:last-child {
     bottom: 16px;
   }
-  .finder label:nth-child(2) {
+  .finder .dropdown-trigger:nth-child(2) {
     border: 0;
     padding-left: 1vw;
   }
-  .finder label {
+  .finder .dropdown-trigger {
     padding-right: 4px;
     grid-template-columns: 20px 1fr;
     min-width: 0;
   }
-  .finder label > svg:first-child {
+  .finder .dropdown-trigger > svg:first-child {
     font-size: 16px;
   }
-  .finder span {
+  .finder .finder-label {
     font-size: 10px;
     letter-spacing: 0.06em;
   }
-  .finder button {
+  .finder .finder-submit {
     padding: 13px;
   }
   .estate-projects {
@@ -1016,16 +971,16 @@
   .visit-guide__photo {
     margin-top: 20px;
   }
-  .finder label::before {
+  .finder .dropdown-trigger::before {
     inset: -5px 3px;
   }
-  .finder label:first-child::before {
+  .finder .dropdown-trigger:first-child::before {
     bottom: 5px;
   }
-  .finder label:nth-child(2)::before {
+  .finder .dropdown-trigger:nth-child(2)::before {
     left: -5px;
   }
-  .finder label:nth-child(3)::before {
+  .finder .dropdown-trigger:nth-child(3)::before {
     right: -5px;
   }
   .office-view {
@@ -1088,10 +1043,10 @@
   }
 }
 @media (max-width: 370px) {
-  .finder label > svg:first-child {
+  .finder .dropdown-trigger > svg:first-child {
     display: none;
   }
-  .finder label {
+  .finder .dropdown-trigger {
     display: block;
   }
   .estate-heading {
