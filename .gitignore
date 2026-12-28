@@ -51,7 +51,3 @@ test-results/
 playwright-report/
 blob-report/
 *.lcov
-
-# Private website exports
-ikram-backup*.json
-backups/
