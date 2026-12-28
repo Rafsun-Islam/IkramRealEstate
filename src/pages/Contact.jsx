@@ -137,11 +137,7 @@ const Contact = () => {
 
   return (
     <>
-      <SEO
-        title="Contact"
-        description="Contact Ikram Real Estate for property information, project details, pricing, office location, and professional real estate guidance."
-        path="/contact"
-      />
+      <SEO path="/contact" website={siteData} />
       <div className="property-page contact-page">
         <PageHero
           image={contactHeroImage}

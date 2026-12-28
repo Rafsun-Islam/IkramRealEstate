@@ -49,11 +49,7 @@ const About = () => {
   const siteData = useWebsite();
   return (
     <>
-      <SEO
-        title="About Us"
-        description="Learn about Ikram Real Estate, our trusted property guidance, client-first service, and reliable residential and commercial real estate support."
-        path="/about"
-      />
+      <SEO path="/about" />
       <div className="property-page about-page">
         <PageHero
           image={aboutHeroImage}

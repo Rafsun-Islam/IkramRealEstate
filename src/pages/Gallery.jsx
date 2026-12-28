@@ -35,11 +35,7 @@ const Gallery = () => {
 
   return (
     <>
-      <SEO
-        title="Gallery"
-        description="Browse Ikram Real Estate project gallery with residential, commercial, interior, exterior, and construction property images."
-        path="/gallery"
-      />
+      <SEO path="/gallery" />
       <div className="property-page gallery-page">
         <PageHero
           image={galleryHeroImage}

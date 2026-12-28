@@ -2,7 +2,7 @@ import PropertyImage from "../components/PropertyImage";
 import { RouteSkeleton } from "../components/Loading";
 import PhotoPreview from "../components/PhotoPreview";
 import { useState } from "react";
-import { Link, Navigate, useParams } from "react-router-dom";
+import { Link, useParams } from "react-router-dom";
 import {
   FaArrowLeft,
   FaBath,
@@ -16,7 +16,7 @@ import {
   FaRulerCombined,
 } from "react-icons/fa";
 import SEO from "../components/SEO";
-import { createProjectSchema } from "../utils/seoSchemas";
+import NotFound from "./NotFound";
 import { getProjectBySlug } from "../services/projectService";
 import { useQuery } from "@tanstack/react-query";
 import { useWebsite } from "../lib/useWebsite";
@@ -56,6 +56,7 @@ const ProjectDetails = () => {
         <section className="section project-details-content">
           <div className="container">
             <div className="projects-empty">
+              <SEO title="Project unavailable" path="/projects" noindex />
               <h2>Project unavailable</h2>
               <Link to="/projects">Back to projects</Link>
             </div>
@@ -66,7 +67,7 @@ const ProjectDetails = () => {
   }
 
   if (!project) {
-    return <Navigate to="/projects" replace />;
+    return <NotFound />;
   }
 
   const galleryImages = getProjectGallery(project);
@@ -107,16 +108,7 @@ const ProjectDetails = () => {
 
   return (
     <>
-      <SEO
-        title={project.title}
-        description={
-          project.description ||
-          `View details, location, price, size, features, and amenities for ${project.title} by Ikram Real Estate.`
-        }
-        path={`/projects/${project.slug}`}
-        image={project.coverImage || project.image || project.images?.[0]?.url}
-        structuredData={createProjectSchema(project)}
-      />
+      <SEO project={project} />
       <div className="property-page project-details-page">
         <section className="pd-hero">
           <div className="pd-hero__media">

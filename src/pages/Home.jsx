@@ -17,7 +17,6 @@ import {
   FiX,
 } from "react-icons/fi";
 import SEO from "../components/SEO";
-import { createLocalBusinessSchema } from "../utils/seoSchemas";
 import { heroSlides } from "../data/heroData";
 import { useWebsite } from "../lib/useWebsite";
 import {
@@ -501,11 +500,7 @@ export default function Home() {
   const siteData = useWebsite();
   return (
     <div className="estate">
-      <SEO
-        path="/"
-        structuredData={createLocalBusinessSchema()}
-        description="Explore residential and commercial properties in Barisal with Ikram Real Estate."
-      />
+      <SEO path="/" website={siteData} />
       <Hero />
       <Portfolio />
 

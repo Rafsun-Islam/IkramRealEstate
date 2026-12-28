@@ -53,11 +53,7 @@ const Projects = () => {
 
   return (
     <>
-      <SEO
-        title="Projects"
-        description="Explore residential and commercial property projects by Ikram Real Estate with project details, locations, pricing, sizes, and amenities."
-        path="/projects"
-      />
+      <SEO path="/projects" />
       <div className="property-page projects-page">
         <PageHero
           image={heroProjectImage}

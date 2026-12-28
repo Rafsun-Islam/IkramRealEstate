@@ -259,39 +259,13 @@ Preview
 Development
 ```
 
-### Vercel SPA Routing
+### Routing and SEO
 
-This project uses React Router. For direct route refresh support on Vercel, `vercel.json` is included:
+The Vite build writes individual HTML pages for the five public routes with metadata, plus admin and 404 shells and robots.txt. Vercel serves extensionless routes via cleanUrls. Keep the specific admin and project rewrites in vercel.json so unmatched paths can return HTTP 404.
 
-```json
-{
-  "rewrites": [
-    {
-      "source": "/(.*)",
-      "destination": "/index.html"
-    }
-  ]
-}
-```
+Project detail requests use api/project.js with the generated dist/project-shell.html included in the function. The response contains Open Graph, Twitter and structured data before React loads. The dynamic /sitemap.xml endpoint reads only project slugs and update timestamps. Project previews may be cached for two minutes and the sitemap for five minutes, plus any external platform caches.
 
-## SEO
-
-The project includes basic SEO setup:
-
-```txt
-Page title
-Meta description
-Canonical URL
-Open Graph tags
-Twitter card tags
-JSON-LD structured data
-robots.txt
-sitemap.xml
-Admin noindex
-```
-
-Public pages are indexable. Admin pages are marked as noindex.
-
+When changing domains, set VITE_SITE_URL to the HTTPS origin in the Vercel production environment and redeploy. Verify the root, a project link, a missing URL, /admin/login, /robots.txt and /sitemap.xml on the deployment. Submit the sitemap for the verified property in Google Search Console. Plain Vite preview does not serve the Vercel functions.
 
 ## Scripts
 

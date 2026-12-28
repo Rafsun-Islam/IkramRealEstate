@@ -1,3 +1,4 @@
+import { buildPages } from "./server/build-pages.js";
 import { defineConfig, loadEnv } from "vite";
 import react from "@vitejs/plugin-react";
 import { env } from "node:process";
@@ -13,7 +14,7 @@ export default defineConfig(({ command, mode }) => {
       throw new Error("Missing Firebase configuration: " + missing.join(", "));
   }
   return {
-    plugins: [react()],
+    plugins: [react(), buildPages(loadEnv(mode, ".", "VITE_").VITE_SITE_URL)],
     define: {
       "import.meta.env.VERCEL_ANALYTICS": JSON.stringify(Boolean(env.VERCEL)),
     },

@@ -1,3 +1,4 @@
+import SEO from "../../components/SEO";
 import FeaturedSelect from "./FeaturedSelect";
 import { useState, useEffect } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
@@ -16,6 +17,7 @@ export default function AdminContent() {
   const query = useContent();
   return (
     <div className="admin-content website-editor">
+      <SEO title="Website Content" path="/admin/content" noindex />
       <div className="admin-page-header admin-page-header--row">
         <div>
           <h1>Website Content</h1>
