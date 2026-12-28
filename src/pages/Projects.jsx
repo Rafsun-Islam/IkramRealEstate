@@ -1,3 +1,4 @@
+import QueryNotice from "../components/QueryNotice";
 import PropertyImage from "../components/PropertyImage";
 import { CardSkeletons } from "../components/Loading";
 import PageHero from "../components/PageHero";
@@ -29,11 +30,11 @@ const Projects = () => {
   const [searchTerm, setSearchTerm] = useState("");
 
   const [visibleCount, setVisibleCount] = useState(12);
-  const {
-    data: projects = [],
-    isLoading,
-    isError,
-  } = useQuery({ queryKey: ["project-catalog"], queryFn: getProjectCatalog });
+  const catalog = useQuery({
+    queryKey: ["project-catalog"],
+    queryFn: getProjectCatalog,
+  });
+  const { data: projects = [], isLoading } = catalog;
   const filteredProjects = useMemo(() => {
     const normalizedSearch = searchTerm.trim().toLowerCase();
 
@@ -107,15 +108,7 @@ const Projects = () => {
 
             {isLoading && <CardSkeletons />}
 
-            {!isLoading && isError && (
-              <div className="projects-empty">
-                <h2>Live data unavailable</h2>
-                <p>
-                  Please try again later or contact our office for availability.
-                </p>
-              </div>
-            )}
-
+            <QueryNotice query={catalog} label="projects" />
             {!isLoading && filteredProjects.length > 0 ? (
               <>
                 <div className="projects-grid">
@@ -214,7 +207,7 @@ const Projects = () => {
                 </button>
               </div>
             )}
-            {!isLoading && !isError && filteredProjects.length === 0 && (
+            {catalog.isSuccess && filteredProjects.length === 0 && (
               <div className="projects-empty">
                 <h2>
                   {projects.length

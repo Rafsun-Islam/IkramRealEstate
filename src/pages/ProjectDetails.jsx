@@ -1,3 +1,4 @@
+import QueryNotice from "../components/QueryNotice";
 import PropertyImage from "../components/PropertyImage";
 import { RouteSkeleton } from "../components/Loading";
 import PhotoPreview from "../components/PhotoPreview";
@@ -39,24 +40,21 @@ const ProjectDetails = () => {
   const siteData = useWebsite();
   const { slug } = useParams();
   const [previewIndex, setPreviewIndex] = useState(null);
-  const {
-    data: project,
-    isError,
-    isPending,
-  } = useQuery({
+  const detail = useQuery({
     queryKey: ["project", slug],
     queryFn: () => getProjectBySlug(slug),
     staleTime: 0,
   });
-  if (isPending) return <RouteSkeleton detail />;
-  if (isError) {
+  const project = detail.data;
+  if (detail.isLoading) return <RouteSkeleton detail />;
+  if (!project && (detail.isPaused || detail.isError)) {
     return (
       <div className="property-page project-details-page">
         <section className="section project-details-content">
           <div className="container">
             <div className="projects-empty">
               <SEO title="Project unavailable" path="/projects" noindex />
-              <h2>Project unavailable</h2>
+              <QueryNotice query={detail} label="this project" />
               <Link to="/projects">Back to projects</Link>
             </div>
           </div>

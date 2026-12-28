@@ -1,7 +1,7 @@
 import { useMemo } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { firebaseReady } from "./clientConfig";
-import { defaults, displayContent } from "../data/content";
+import { defaults, displayContent, validateContent } from "../data/content";
 export const contentKey = ["website-content"];
 async function request(options) {
   const response = await fetch("/api/content", {
@@ -10,9 +10,12 @@ async function request(options) {
     signal: AbortSignal.timeout(15000),
   });
   const data = await response.json();
-  if (!response.ok || !data.content)
-    throw new Error(data.error || "Unable to load website content.");
-  return data;
+  if (!response.ok)
+    throw new Error(data?.error || "Unable to load website content.");
+  const { content } = validateContent(data?.content);
+  if (!content || !Number.isSafeInteger(data.version))
+    throw new Error("Incomplete website content. Please try again.");
+  return { content, version: data.version };
 }
 export async function publishContent(content, version) {
   const { auth } = await import("./adminAuth");

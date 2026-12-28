@@ -254,3 +254,11 @@ a {
     width: 100%;
   }
 }
+
+.query-notice {
+  display: grid;
+  justify-items: center;
+  gap: 16px;
+  text-align: center;
+  padding: 28px 0;
+}

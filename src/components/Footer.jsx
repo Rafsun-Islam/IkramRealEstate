@@ -1,5 +1,5 @@
 import { Link } from "react-router-dom";
-import { FiArrowUp, FiArrowUpRight } from "react-icons/fi";
+import { FiArrowUp, FiArrowUpRight, FiMail, FiPhone } from "react-icons/fi";
 import { FaFacebook, FaWhatsapp } from "react-icons/fa";
 import { useWebsite } from "../lib/useWebsite";
 import logo from "../assets/images/logo.png";
@@ -47,9 +47,13 @@ export default function Footer() {
           <h2>Get in touch</h2>
           <address>
             <a className="site-footer__phone" href={contact.phoneHref}>
+              <FiPhone aria-hidden="true" />
               {contact.phone}
             </a>
-            <a href={contact.emailHref}>{contact.email}</a>
+            <a href={contact.emailHref}>
+              <FiMail aria-hidden="true" />
+              {contact.email}
+            </a>
             <div className="site-footer__social">
               <a href={social.facebook} target="_blank" rel="noreferrer">
                 <FaFacebook aria-hidden="true" />

@@ -124,11 +124,13 @@ const Contact = () => {
       });
 
       setFormData(initialFormData);
-    } catch {
+    } catch (error) {
       setSubmitStatus({
         type: "error",
         message:
-          "Sorry, your message could not be sent right now. Please try again or call us directly.",
+          error.name === "TimeoutError" || !navigator.onLine
+            ? "We couldn’t confirm delivery. Your details are still here. Check your connection and try again or call us."
+            : "Sorry, your message could not be sent right now. Please try again or call us directly.",
       });
     } finally {
       setIsSubmitting(false);

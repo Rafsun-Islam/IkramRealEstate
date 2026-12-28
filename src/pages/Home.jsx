@@ -1,3 +1,4 @@
+import QueryNotice from "../components/QueryNotice";
 import DeferredImage from "../components/DeferredImage";
 import Dropdown from "../components/Dropdown";
 import { useEffect, useRef, useState, createElement } from "react";
@@ -254,7 +255,7 @@ function Portfolio() {
       )
     : (featured.data ?? []);
   const source = filters ? catalog : featured;
-  const pending = source.isPending;
+  const pending = source.isPending && !source.isPaused;
   function search(event) {
     event.preventDefault();
     loadCatalog();
@@ -309,12 +310,14 @@ function Portfolio() {
               ? "Featured projects"
               : pending
                 ? "Searching…"
-                : source.isError
-                  ? "Search unavailable"
-                  : matches.length +
-                    " project" +
-                    (matches.length === 1 ? "" : "s") +
-                    " found"}
+                : source.isPaused && !source.data
+                  ? "Waiting for connection"
+                  : source.isError && !source.data
+                    ? "Search unavailable"
+                    : matches.length +
+                      " project" +
+                      (matches.length === 1 ? "" : "s") +
+                      " found"}
           </h2>
           {filters ? (
             <button form="project-finder" type="reset">
@@ -327,13 +330,9 @@ function Portfolio() {
           )}
         </div>
         {pending && <CardSkeletons home />}
-        {source.isError && (
-          <p role="alert">
-            Listings are unavailable at the moment.{" "}
-            <Link to="/contact">Contact our office ↗</Link>
-          </p>
-        )}
-        {!pending && !source.isError && (
+        <QueryNotice query={source} label="project listings" />
+        {source.isError && <Link to="/contact">Contact our office ↗</Link>}
+        {source.data && (
           <>
             {!matches.length && (
               <p>

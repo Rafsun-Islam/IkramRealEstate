@@ -1,3 +1,4 @@
+import QueryNotice from "../components/QueryNotice";
 import PropertyImage from "../components/PropertyImage";
 import { CardSkeletons } from "../components/Loading";
 import PhotoPreview from "../components/PhotoPreview";
@@ -20,15 +21,16 @@ const Gallery = () => {
   const [activeFilter, setActiveFilter] = useState("All");
   const [selectedImage, setSelectedImage] = useState(null);
 
+  const gallery = useGallery(activeFilter, 12);
   const {
     items: filteredItems,
     filters: galleryFilters,
     isLoading,
-    isError,
+    isFetchNextPageError,
     fetchNextPage,
     hasNextPage,
     isFetchingNextPage,
-  } = useGallery(activeFilter, 12);
+  } = gallery;
   const closeModal = () => {
     setSelectedImage(null);
   };
@@ -51,14 +53,8 @@ const Gallery = () => {
           <div className="container">
             {isLoading && <CardSkeletons gallery />}
 
-            {!isLoading && isError && (
-              <div className="gallery-state gallery-state--notice">
-                <div>
-                  <FaImages aria-hidden="true" />
-                </div>
-                <h2>Live gallery unavailable</h2>
-                <p>Please try again later.</p>
-              </div>
+            {!isFetchNextPageError && (
+              <QueryNotice query={gallery} label="gallery photos" />
             )}
 
             {(activeFilter !== "All" || filteredItems.length > 0) && (
@@ -80,7 +76,7 @@ const Gallery = () => {
                 ))}
               </div>
             )}
-            {!isLoading && !isError && (
+            {gallery.data && (
               <>
                 {filteredItems.length > 0 ? (
                   <div className="gallery-grid">
@@ -139,13 +135,22 @@ const Gallery = () => {
 
                 {hasNextPage && (
                   <div className="gallery-load-more">
+                    {isFetchNextPageError && (
+                      <p role="status">
+                        Couldn’t load more photos. Please try again.
+                      </p>
+                    )}
                     <button
                       type="button"
                       className="btn btn-secondary"
                       onClick={() => fetchNextPage()}
-                      disabled={isFetchingNextPage}
+                      disabled={isFetchingNextPage || gallery.isPaused}
                     >
-                      {isFetchingNextPage ? "Loading..." : "Load more"}
+                      {isFetchingNextPage
+                        ? "Loading..."
+                        : isFetchNextPageError
+                          ? "Try again"
+                          : "Load more"}
                     </button>
                   </div>
                 )}

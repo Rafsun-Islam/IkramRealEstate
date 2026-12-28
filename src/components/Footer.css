@@ -93,13 +93,20 @@
 .site-footer address {
   font-style: normal;
 }
+.site-footer address > a {
+  gap: 11px;
+  min-height: 36px;
+  overflow-wrap: anywhere;
+}
+.site-footer address > a svg {
+  flex: none;
+  font-size: 17px;
+  color: var(--footer-gold);
+}
 .site-footer__phone {
-  font:
-    clamp(23px, 2vw, 32px)/1.25 Georgia,
-    serif;
-  letter-spacing: -0.02em;
+  font: 600 clamp(17px, 1.3vw, 20px)/1.4 var(--font-body);
+  font-variant-numeric: lining-nums tabular-nums;
   color: #fff8eb;
-  margin-bottom: 8px;
 }
 .site-footer__social {
   display: flex;

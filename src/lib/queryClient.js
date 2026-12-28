@@ -1,5 +1,7 @@
 import { firebaseReady } from "./clientConfig";
-import { QueryClient } from "@tanstack/react-query";
+import { QueryClient, onlineManager } from "@tanstack/react-query";
+
+if (globalThis.navigator?.onLine === false) onlineManager.setOnline(false);
 
 export const queryClient = new QueryClient({
   defaultOptions: {

@@ -74,7 +74,11 @@ const About = () => {
               </div>
 
               <figcaption>
-                Ikram Real Estate corporate office, Barisal
+                Corporate Office
+                <span>
+                  <FaMapMarkerAlt aria-hidden="true" />
+                  Barisal
+                </span>
               </figcaption>
             </figure>
 
