@@ -13,7 +13,7 @@ import {
   uploadGalleryImage,
 } from "../../services/galleryService";
 import { formatFileSize, optimizeImageToWebP } from "../../utils/imageUtils";
-import { buildCloudinaryUrl, isCloudinaryUrl } from "../../utils/cloudinaryUrl";
+import PropertyImage from "../../components/PropertyImage";
 import "./AdminGallery.css";
 
 const galleryCategories = [
@@ -242,16 +242,12 @@ const AdminGallery = () => {
         {!isLoading && filteredImages.length > 0 && (
           <div className="admin-gallery-grid">
             {filteredImages.map((image) => {
-              const isCloud = isCloudinaryUrl(image.url);
-              const thumbUrl = isCloud
-                ? buildCloudinaryUrl(image.url, { width: 600 })
-                : image.url;
-
               return (
                 <article className="admin-gallery-card" key={image.id}>
                   <div className="admin-gallery-card__image">
-                    <img
-                      src={thumbUrl}
+                    <PropertyImage
+                      sizes="(max-width:560px) 90vw, (max-width:1110px) 42vw, (min-width:1750px) 410px, 24vw"
+                      src={image.url}
                       alt={getCleanGalleryTitle(image)}
                       loading="lazy"
                       decoding="async"
@@ -317,12 +313,10 @@ const AdminGallery = () => {
               </p>
 
               <div className="admin-delete-modal__preview">
-                <img
-                  src={
-                    isCloudinaryUrl(deleteTarget.url)
-                      ? buildCloudinaryUrl(deleteTarget.url, { width: 800 })
-                      : deleteTarget.url
-                  }
+                <PropertyImage
+                  src={deleteTarget.url}
+                  sizes="(max-width:560px) 78vw, 82px"
+                  loading="eager"
                   alt={getCleanGalleryTitle(deleteTarget)}
                 />
 

@@ -1,6 +1,5 @@
-import { auth } from "./firebase";
-
 export async function mediaRequest(action, payload = {}) {
+  const { auth } = await import("./adminAuth");
   if (!auth?.currentUser) throw new Error("Sign in to manage images.");
   const token = await auth.currentUser.getIdToken();
   const response = await fetch("/api/media", {

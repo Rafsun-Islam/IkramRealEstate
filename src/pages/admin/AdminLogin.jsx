@@ -5,7 +5,7 @@ import { signInWithEmailAndPassword } from "firebase/auth";
 import { FiEye, FiEyeOff } from "react-icons/fi";
 import { FaSignInAlt } from "react-icons/fa";
 
-import { auth } from "../../lib/firebase";
+import { auth } from "../../lib/adminAuth";
 import { useAuth } from "../../context/useAuth";
 import "./AdminLogin.css";
 import SEO from "../../components/SEO";

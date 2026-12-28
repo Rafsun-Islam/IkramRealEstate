@@ -1,15 +1,17 @@
 import { Link } from "react-router-dom";
-import { useInfiniteQuery } from "@tanstack/react-query";
+import { useQuery } from "@tanstack/react-query";
 import { FiArrowRight, FiPlus, FiImage, FiEdit2 } from "react-icons/fi";
-import { getProjects } from "../../services/projectService";
-import { getContactMessages } from "../../services/contactService";
+import {
+  getRecentProjects,
+  getRecentMessages,
+} from "../../services/dashboardService";
 import PropertyImage from "../../components/PropertyImage";
 import { AdminSkeleton } from "../../components/Loading";
 import SEO from "../../components/SEO";
 import "./AdminDashboard.css";
 
 function Recent({ title, path, query, children, empty }) {
-  const items = query.data?.pages[0]?.items || [];
+  const items = query.data || [];
   return (
     <section className="recent-panel">
       <header>
@@ -26,7 +28,7 @@ function Recent({ title, path, query, children, empty }) {
           <button onClick={() => query.refetch()}>Retry</button>
         </p>
       ) : items.length ? (
-        items.slice(0, 4).map(children)
+        items.map(children)
       ) : (
         <p>{empty}</p>
       )}
@@ -35,17 +37,13 @@ function Recent({ title, path, query, children, empty }) {
 }
 
 export default function AdminDashboard() {
-  const projects = useInfiniteQuery({
-    queryKey: ["admin-projects"],
-    queryFn: ({ pageParam }) =>
-      getProjects({ pageSize: 20, lastDoc: pageParam }),
-    getNextPageParam: (page) => page.lastDoc ?? undefined,
+  const projects = useQuery({
+    queryKey: ["admin-projects", "recent"],
+    queryFn: getRecentProjects,
   });
-  const inbox = useInfiniteQuery({
-    queryKey: ["admin-messages", "all"],
-    queryFn: ({ pageParam }) =>
-      getContactMessages({ pageSize: 20, lastDoc: pageParam }),
-    getNextPageParam: (page) => page.lastDoc ?? undefined,
+  const inbox = useQuery({
+    queryKey: ["admin-messages", "recent"],
+    queryFn: getRecentMessages,
   });
   return (
     <>

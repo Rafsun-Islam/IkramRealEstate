@@ -1,3 +1,4 @@
+import DeferredImage from "../components/DeferredImage";
 import Dropdown from "../components/Dropdown";
 import { useEffect, useRef, useState, createElement } from "react";
 import { Link } from "react-router-dom";
@@ -18,7 +19,7 @@ import {
 } from "react-icons/fi";
 import SEO from "../components/SEO";
 import { heroSlides } from "../data/heroData";
-import { useWebsite } from "../lib/useWebsite";
+import { useContent, useWebsite } from "../lib/useWebsite";
 import {
   getFeaturedProjects,
   getProjectCatalog,
@@ -46,7 +47,7 @@ const slides = [
     alt: "Architectural concept of a sunlit apartment building with rooftop gardens",
   },
   { image: exterior, alt: "Apartment exterior concept at dusk" },
-  ...heroSlides,
+  ...heroSlides.map((item) => ({ ...item, room: true })),
 ];
 
 const slideDelay = 6000;
@@ -62,7 +63,9 @@ function Hero() {
     failures: 0,
   });
   const [paused, setPaused] = useState(
-    () => window.matchMedia("(prefers-reduced-motion: reduce)").matches,
+    () =>
+      Boolean(navigator.connection?.saveData) ||
+      window.matchMedia("(prefers-reduced-motion: reduce)").matches,
   );
   function move(step) {
     setScene(({ slide, previous, ready, frame }) => ({
@@ -107,60 +110,65 @@ function Hero() {
   return (
     <section className="estate-hero" aria-label="Property showcase" ref={hero}>
       {previous !== null && (
-        <img
-          key={previous.frame}
-          className="estate-scene"
-          {...slides[previous.slide].image}
-          alt=""
-        />
+        <div key={previous.frame} className="estate-frame">
+          <img
+            className="estate-scene"
+            data-room={slides[previous.slide].room}
+            {...slides[previous.slide].image}
+            alt=""
+          />
+        </div>
       )}
-      <img
+      <div
         key={frame}
         className={
-          previous === null || !ready
-            ? "estate-scene"
-            : "estate-scene scene-enter"
+          previous && ready ? "estate-frame scene-enter" : "estate-frame"
         }
-        {...slides[slide].image}
         style={{ opacity: ready ? 1 : 0 }}
-        onLoad={(event) => {
-          hero.current?.style.setProperty(
-            "--scene",
-            'url("' + event.currentTarget.currentSrc + '")',
-          );
-          setScene((current) =>
-            current.frame === frame
-              ? { ...current, ready: true, failures: 0 }
-              : current,
-          );
-        }}
-        onError={() =>
-          setScene((current) => {
-            if (
-              current.frame !== frame ||
-              current.failures >= slides.length - 1
-            )
-              return current;
-            const next = (slide + 1) % slides.length;
-            if (current.previous?.slide === next)
+      >
+        <img
+          className="estate-scene"
+          data-room={slides[slide].room}
+          {...slides[slide].image}
+          onLoad={(event) => {
+            hero.current?.style.setProperty(
+              "--scene",
+              'url("' + event.currentTarget.currentSrc + '")',
+            );
+            setScene((current) =>
+              current.frame === frame
+                ? { ...current, ready: true, failures: 0 }
+                : current,
+            );
+          }}
+          onError={() =>
+            setScene((current) => {
+              if (
+                current.frame !== frame ||
+                current.failures >= slides.length - 1
+              )
+                return current;
+              const next = (slide + 1) % slides.length;
+              if (current.previous?.slide === next)
+                return {
+                  ...current.previous,
+                  ready: true,
+                  previous: null,
+                  failures: 0,
+                };
               return {
-                ...current.previous,
-                ready: true,
-                previous: null,
-                failures: 0,
+                ...current,
+                slide: next,
+                frame: frame + 1,
+                ready: false,
+                failures: current.failures + 1,
               };
-            return {
-              ...current,
-              slide: next,
-              frame: frame + 1,
-              ready: false,
-              failures: current.failures + 1,
-            };
-          })
-        }
-        alt={slides[slide].alt}
-        fetchPriority="high"
-      />
+            })
+          }
+          alt={slides[slide].alt}
+          fetchPriority="high"
+        />
+      </div>
       <div className="estate-wrap">
         <div className="estate-label">Barisal, Bangladesh</div>
         <h1>
@@ -213,11 +221,20 @@ const fields = [
 ];
 
 function Portfolio() {
-  const { featured: ids } = useWebsite();
+  const content = useContent();
+  const ids = content.data?.content.featured ?? [];
+  // A slow CMS response should not block the default listings.
+  const [waitExpired, setWaitExpired] = useState(false);
+  useEffect(() => {
+    if (!content.isLoading) return;
+    const timer = setTimeout(() => setWaitExpired(true), 900);
+    return () => clearTimeout(timer);
+  }, [content.isLoading]);
   const [started, setStarted] = useState(false);
   const loadCatalog = () => setStarted(true);
   const featured = useQuery({
     queryKey: ["featured-projects", ids],
+    enabled: !content.isLoading || waitExpired,
     queryFn: () => getFeaturedProjects(3, ids),
   });
   const catalog = useQuery({
@@ -418,10 +435,8 @@ function Office() {
           </div>
         </div>
         <div className="office-view">
-          <img
-            loading="lazy"
+          <DeferredImage
             {...office}
-            fetchPriority="low"
             alt="Ikram Real Estate corporate office in Barisal"
           />
         </div>
@@ -460,14 +475,7 @@ function VisitGuide() {
         >
           Ask on WhatsApp <FiArrowUpRight />
         </a>
-        <img
-          className="visit-guide__photo"
-          {...keys}
-          fetchPriority="low"
-          alt=""
-          loading="lazy"
-          decoding="async"
-        />
+        <DeferredImage className="visit-guide__photo" {...keys} alt="" />
       </div>
       <div className="questions" ref={list}>
         {questions.map(([question, answer], index) => (
@@ -506,10 +514,8 @@ export default function Home() {
 
       <section className="estate-wrap estate-about">
         <div className="model-frame">
-          <img
-            loading="lazy"
+          <DeferredImage
             {...model}
-            fetchPriority="low"
             alt="Illustration of an architectural model on a drafting table"
           />
         </div>
@@ -540,10 +546,8 @@ export default function Home() {
       <Office />
       <VisitGuide />
       <section className="estate-contact">
-        <img
-          loading="lazy"
+        <DeferredImage
           {...lounge}
-          fetchPriority="low"
           alt="Concept of a living room overlooking the river at sunset"
         />
         <div className="estate-wrap">

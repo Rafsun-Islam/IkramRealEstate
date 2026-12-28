@@ -18,18 +18,5 @@ export default defineConfig(({ command, mode }) => {
     define: {
       "import.meta.env.VERCEL_ANALYTICS": JSON.stringify(Boolean(env.VERCEL)),
     },
-    build: {
-      rollupOptions: {
-        output: {
-          manualChunks(id) {
-            if (
-              id.includes("/node_modules/@firebase/") ||
-              id.includes("/node_modules/firebase/")
-            )
-              return "firebase";
-          },
-        },
-      },
-    },
   };
 });

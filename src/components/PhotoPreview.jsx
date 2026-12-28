@@ -1,5 +1,5 @@
 import { useRef, useEffect, useState } from "react";
-import { buildCloudinaryUrl } from "../utils/cloudinaryUrl";
+import PropertyImage from "./PropertyImage";
 import "./PhotoPreview.css";
 export default function PhotoPreview({ items, start, onClose }) {
   const [index, setIndex] = useState(start);
@@ -36,10 +36,11 @@ export default function PhotoPreview({ items, start, onClose }) {
           ×
         </button>
 
-        <img
-          src={buildCloudinaryUrl(selectedImage.url, {
-            width: 1200,
-          })}
+        <PropertyImage
+          key={selectedImage.url}
+          src={selectedImage.url}
+          sizes="(min-width:1200px) 1100px, 92vw"
+          loading="eager"
           alt={selectedImage.alt || selectedImage.title}
         />
 

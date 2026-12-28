@@ -1,4 +1,4 @@
-import { firebaseReady } from "./firebase";
+import { firebaseReady } from "./clientConfig";
 import { QueryClient } from "@tanstack/react-query";
 
 export const queryClient = new QueryClient({

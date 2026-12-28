@@ -1,7 +1,6 @@
 import { useEffect, useState } from "react";
 import { onAuthStateChanged, signOut } from "firebase/auth";
-import { doc, onSnapshot } from "firebase/firestore";
-import { auth, db } from "../lib/firebase";
+import { auth } from "../lib/adminAuth";
 import { AuthContext } from "./useAuth";
 import { queryClient } from "../lib/queryClient";
 
@@ -27,9 +26,16 @@ export function AuthProvider({ children }) {
       setAuthLoading(Boolean(user));
       if (!user) return;
       setAccessError("");
+      let active = true;
+      let unwatch;
+      stopAccess = () => {
+        active = false;
+        unwatch?.();
+      };
       function deny(message) {
-        if (auth.currentUser?.uid !== user.uid) return;
+        if (!active || auth.currentUser?.uid !== user.uid) return;
         clearTimeout(verificationTimer);
+        stopAccess();
         setAccessError(message);
         setCurrentUser(null);
         clearPrivateData();
@@ -44,28 +50,38 @@ export function AuthProvider({ children }) {
           deny("Verification timed out. Check your connection and try again."),
         15000,
       );
-      stopAccess = onSnapshot(
-        doc(db, "admins", user.uid),
-        { includeMetadataChanges: true },
-        (snapshot) => {
-          if (auth.currentUser?.uid !== user.uid) return;
-          if (snapshot.metadata.fromCache || snapshot.metadata.hasPendingWrites)
-            return;
-          if (snapshot.data()?.enabled !== true) {
-            deny("This account does not have administrator access.");
-            return;
-          }
-          clearTimeout(verificationTimer);
-          setCurrentUser(user);
-          setAuthLoading(false);
-        },
-        () => deny("Could not verify administrator access. Please try again."),
-      );
+      const unavailable = () =>
+        deny("Could not verify administrator access. Please try again.");
+      void import("../lib/firebase")
+        .then(({ watchAdmin }) => {
+          if (!active || auth.currentUser?.uid !== user.uid) return;
+          unwatch = watchAdmin(
+            user.uid,
+            (snapshot) => {
+              if (!active || auth.currentUser?.uid !== user.uid) return;
+              if (
+                snapshot.metadata.fromCache ||
+                snapshot.metadata.hasPendingWrites
+              )
+                return;
+              if (snapshot.data()?.enabled !== true) {
+                deny("This account does not have administrator access.");
+                return;
+              }
+              clearTimeout(verificationTimer);
+              setCurrentUser(user);
+              setAuthLoading(false);
+            },
+            unavailable,
+          );
+        })
+        .catch(unavailable);
     });
     return () => {
       unsubscribe();
       clearTimeout(verificationTimer);
       stopAccess?.();
+      clearPrivateData();
     };
   }, []);
   return (

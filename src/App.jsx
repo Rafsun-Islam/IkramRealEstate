@@ -10,7 +10,7 @@ import { Suspense, lazy } from "react";
 import ScrollToTop from "./components/ScrollToTop";
 import ProtectedRoute from "./components/ProtectedRoute";
 import { Analytics } from "@vercel/analytics/react";
-import { AuthProvider } from "./context/AuthContext";
+
 import Navbar from "./components/Navbar";
 import Footer from "./components/Footer";
 import "./styles/App.css";
@@ -24,6 +24,7 @@ const ProjectDetails = lazy(() => import("./pages/ProjectDetails"));
 const Gallery = lazy(() => import("./pages/Gallery"));
 const Contact = lazy(() => import("./pages/Contact"));
 const NotFound = lazy(() => import("./pages/NotFound"));
+const AdminSession = lazy(() => import("./context/AdminSession"));
 const AdminContent = lazy(() => import("./pages/admin/AdminContent"));
 const AdminLogin = lazy(() => import("./pages/admin/AdminLogin"));
 const AdminDashboard = lazy(() => import("./pages/admin/AdminDashboard"));
@@ -51,26 +52,30 @@ const AppLayout = () => {
             <Route path="/gallery" element={<Gallery />} />
             <Route path="/contact" element={<Contact />} />
 
-            <Route path="/admin/login" element={<AdminLogin />} />
+            <Route element={<AdminSession />}>
+              <Route path="/admin/login" element={<AdminLogin />} />
 
-            <Route
-              path="/admin"
-              element={
-                <ProtectedRoute>
-                  <AdminLayout />
-                </ProtectedRoute>
-              }
-            >
-              <Route index element={<Navigate to="dashboard" replace />} />
-              <Route path="dashboard" element={<AdminDashboard />} />
-              <Route path="projects" element={<AdminProjects />} />
-              <Route path="gallery" element={<AdminGallery />} />
-              <Route path="content" element={<AdminContent />} />
-              <Route path="messages" element={<AdminMessages />} />
-              <Route path="projects/new" element={<AdminProjectForm />} />
-              <Route path="projects/:id/edit" element={<AdminProjectForm />} />
+              <Route
+                path="/admin"
+                element={
+                  <ProtectedRoute>
+                    <AdminLayout />
+                  </ProtectedRoute>
+                }
+              >
+                <Route index element={<Navigate to="dashboard" replace />} />
+                <Route path="dashboard" element={<AdminDashboard />} />
+                <Route path="projects" element={<AdminProjects />} />
+                <Route path="gallery" element={<AdminGallery />} />
+                <Route path="content" element={<AdminContent />} />
+                <Route path="messages" element={<AdminMessages />} />
+                <Route path="projects/new" element={<AdminProjectForm />} />
+                <Route
+                  path="projects/:id/edit"
+                  element={<AdminProjectForm />}
+                />
+              </Route>
             </Route>
-
             <Route path="*" element={<NotFound />} />
           </Routes>
         </Suspense>
@@ -85,10 +90,8 @@ const AppLayout = () => {
 export default function App() {
   return (
     <Router>
-      <AuthProvider>
-        <ScrollToTop />
-        <AppLayout />
-      </AuthProvider>
+      <ScrollToTop />
+      <AppLayout />
     </Router>
   );
 }

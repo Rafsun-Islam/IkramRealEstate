@@ -1,27 +1,23 @@
-import { readPage } from "./readPage";
+import { database } from "../lib/publicDatabase";
 import {
   collection,
   doc,
-  getDocFromServer,
-  getDocsFromServer,
+  documentId,
+  getDoc,
+  getDocs,
   limit as firestoreLimit,
   orderBy,
   query,
   where,
-} from "firebase/firestore";
-import { database } from "../lib/firebase";
+} from "firebase/firestore/lite";
 
 import { mediaRequest, uploadImageToCloudinary } from "../lib/cloudinary";
 
 const projectsCollection = () => collection(database(), "projects");
 
-export const getProjects = async ({ pageSize = 12, lastDoc } = {}) => {
-  return readPage(projectsCollection(), pageSize, lastDoc);
-};
-
 export const getProjectById = async (projectId) => {
   const projectRef = doc(database(), "projects", projectId);
-  const snapshot = await getDocFromServer(projectRef);
+  const snapshot = await getDoc(projectRef);
 
   if (!snapshot.exists()) {
     return null;
@@ -59,7 +55,7 @@ async function findProjectsBySlug(slug) {
     where("slug", "==", slug),
     firestoreLimit(2),
   );
-  return getDocsFromServer(projectsQuery);
+  return getDocs(projectsQuery);
 }
 
 export async function isProjectSlugAvailable(slug, id) {
@@ -85,9 +81,16 @@ export const getProjectBySlug = async (slug) => {
 
 export const getFeaturedProjects = async (limitCount = 3, ids = []) => {
   if (ids.some(Boolean)) {
-    const selected = await Promise.all(
-      ids.map((id) => (id ? getProjectById(id) : null)),
+    const matches = await getDocs(
+      query(
+        projectsCollection(),
+        where(documentId(), "in", ids.filter(Boolean)),
+      ),
     );
+    const byId = new Map(
+      matches.docs.map((d) => [d.id, { ...d.data(), id: d.id }]),
+    );
+    const selected = ids.map((id) => byId.get(id));
     if (selected.every(Boolean)) return selected;
     const recent = (await getFeaturedProjects(limitCount)).filter(
       (item) => !ids.includes(item.id),
@@ -100,7 +103,7 @@ export const getFeaturedProjects = async (limitCount = 3, ids = []) => {
     firestoreLimit(limitCount),
   );
 
-  const snapshot = await getDocsFromServer(projectsQuery);
+  const snapshot = await getDocs(projectsQuery);
 
   return snapshot.docs.map((document) => ({
     ...document.data(),
@@ -110,7 +113,7 @@ export const getFeaturedProjects = async (limitCount = 3, ids = []) => {
 
 // Load the complete set of filter options only when the visitor uses the finder.
 export async function getProjectCatalog() {
-  const snapshot = await getDocsFromServer(
+  const snapshot = await getDocs(
     query(projectsCollection(), orderBy("createdAt", "desc")),
   );
   return snapshot.docs.map((item) => ({ ...item.data(), id: item.id }));
@@ -118,7 +121,7 @@ export async function getProjectCatalog() {
 
 // The admin list must include older documents without createdAt, which orderBy excludes.
 export async function getProjectInventory() {
-  const snapshot = await getDocsFromServer(projectsCollection());
+  const snapshot = await getDocs(projectsCollection());
   const rows = snapshot.docs.map((d) => ({ ...d.data(), id: d.id }));
   const slugs = new Map();
   for (const row of rows) slugs.set(row.slug, (slugs.get(row.slug) ?? 0) + 1);

@@ -29,11 +29,10 @@ const getProjectImage = (project) => {
 };
 
 const getProjectGallery = (project) => {
-  if (project?.images?.length) {
-    return project.images.map((image) => image.url);
-  }
-
-  return project?.gallery || [];
+  const photos = project.images?.length
+    ? project.images.map((image) => image.url)
+    : project.gallery || [];
+  return [...new Set([getProjectImage(project), ...photos].filter(Boolean))];
 };
 
 const ProjectDetails = () => {

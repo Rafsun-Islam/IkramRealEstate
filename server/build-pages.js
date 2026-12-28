@@ -1,3 +1,4 @@
+import { withPreloads } from "./preloads.js";
 import { readFile, writeFile } from "node:fs/promises";
 import { join } from "node:path";
 import { pages, siteOrigin } from "../src/utils/seoSchemas.js";
@@ -8,14 +9,17 @@ export function buildPages(siteUrl) {
   return {
     name: "ikram-public-pages",
     apply: "build",
-    async writeBundle({ dir }) {
+    async writeBundle({ dir }, bundle) {
       const template = await readFile(join(dir, "index.html"), "utf8");
       const output = (name, body) => writeFile(join(dir, name), body);
-      await output("project-shell.html", template);
+      await output(
+        "project-shell.html",
+        withPreloads(template, "/projects/:slug", bundle),
+      );
       for (const path of Object.keys(pages)) {
         await output(
           (path.slice(1) || "index") + ".html",
-          renderPage(template, origin, { path }),
+          renderPage(withPreloads(template, path, bundle), origin, { path }),
         );
       }
       await output(

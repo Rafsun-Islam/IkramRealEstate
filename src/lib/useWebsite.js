@@ -1,6 +1,6 @@
 import { useMemo } from "react";
 import { useQuery } from "@tanstack/react-query";
-import { auth, firebaseReady } from "./firebase";
+import { firebaseReady } from "./clientConfig";
 import { defaults, displayContent } from "../data/content";
 export const contentKey = ["website-content"];
 async function request(options) {
@@ -14,19 +14,18 @@ async function request(options) {
     throw new Error(data.error || "Unable to load website content.");
   return data;
 }
-export function publishContent(content, version) {
-  return auth.currentUser
-    .getIdToken()
-    .then((token) =>
-      request({
-        method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-          Authorization: "Bearer " + token,
-        },
-        body: JSON.stringify({ content, version }),
-      }),
-    );
+export async function publishContent(content, version) {
+  const { auth } = await import("./adminAuth");
+  return auth.currentUser.getIdToken().then((token) =>
+    request({
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+        Authorization: "Bearer " + token,
+      },
+      body: JSON.stringify({ content, version }),
+    }),
+  );
 }
 export function useContent() {
   return useQuery({

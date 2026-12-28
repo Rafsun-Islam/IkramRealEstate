@@ -11,7 +11,7 @@
 .about-intro__image img {
   width: 100%;
   height: auto;
-  aspect-ratio: 1/1.05;
+  aspect-ratio: 4 / 5;
   object-fit: cover;
   object-position: center;
   border-radius: 12px;
@@ -103,8 +103,8 @@
     gap: 32px;
   }
   .about-intro__image img {
-    aspect-ratio: 1.3;
-    object-position: center 38%;
+    aspect-ratio: 1;
+    object-position: center 30%;
   }
 }
 @media (max-width: 760px) {

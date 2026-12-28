@@ -1,6 +1,6 @@
 import { queryClient } from "../lib/queryClient";
 import { limits, prepareEnquiry } from "../utils/enquiry";
-import { firebaseReady } from "../lib/firebase";
+import { firebaseReady } from "../lib/clientConfig";
 import { useSearchParams } from "react-router-dom";
 import PageHero from "../components/PageHero";
 import { useEffect, useState } from "react";
@@ -14,7 +14,7 @@ import {
 } from "react-icons/fa";
 
 import { useWebsite } from "../lib/useWebsite";
-import { createContactMessage } from "../services/contactService";
+import { createContactMessage } from "../services/submitEnquiry";
 import { lounge as contactHeroImage } from "../data/siteImages";
 import "./Contact.css";
 import SEO from "../components/SEO";

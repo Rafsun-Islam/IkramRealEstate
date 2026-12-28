@@ -1,14 +1,14 @@
-import { readPage, readFilteredPage } from "./readPage";
+import { database, readPage, readFilteredPage } from "../lib/publicDatabase";
 import {
   collection,
-  getDocsFromServer,
+  getDocs,
   query,
   limit,
   orderBy,
   startAfter,
   where,
-} from "firebase/firestore";
-import { database } from "../lib/firebase";
+} from "firebase/firestore/lite";
+
 import { mediaRequest, uploadImageToCloudinary } from "../lib/cloudinary";
 
 const galleryCollection = () => collection(database(), "gallery");
@@ -47,7 +47,7 @@ export async function getGalleryCategories() {
   const categories = [];
   let cursor = "";
   for (;;) {
-    const snap = await getDocsFromServer(
+    const snap = await getDocs(
       query(
         galleryCollection(),
         orderBy("category"),

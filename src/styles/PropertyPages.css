@@ -85,6 +85,14 @@
   height: 100%;
   object-fit: cover;
 }
+@media (min-width: 901px) {
+  :is(.about-page, .gallery-page) .page-hero > img {
+    left: auto;
+    width: auto;
+    max-width: 100%;
+    mask-image: linear-gradient(90deg, transparent, black 24%);
+  }
+}
 .page-hero:after,
 .pd-hero__overlay,
 .not-found-page__overlay {
