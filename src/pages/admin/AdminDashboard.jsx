@@ -1,3 +1,4 @@
+import BackupDownload from "../../components/BackupDownload";
 import { Link } from "react-router-dom";
 import { useQuery } from "@tanstack/react-query";
 import { FiArrowRight, FiPlus, FiImage, FiEdit2 } from "react-icons/fi";
@@ -124,6 +125,7 @@ export default function AdminDashboard() {
             )}
           </Recent>
         </div>
+        <BackupDownload />
       </div>
     </>
   );

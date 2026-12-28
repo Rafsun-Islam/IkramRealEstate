@@ -38,6 +38,7 @@
   flex-wrap: wrap;
   padding: 16px 0;
 }
+.dashboard-backup h2,
 .recent-panel h2 {
   font:
     400 clamp(20px, 1.85vw, 28px)/1.1 Georgia,
@@ -153,4 +154,39 @@
   .recent-panel header a {
     font-size: 12px;
   }
+}
+
+.dashboard-backup {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 20px;
+  flex-wrap: wrap;
+  margin-top: 28px;
+  padding: 24px 0;
+  border-top: var(--line);
+}
+.dashboard-backup p {
+  color: var(--color-text-muted);
+  font-size: 14px;
+  line-height: 1.6;
+  margin: 8px 0;
+}
+.dashboard-backup label {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-size: 14px;
+  cursor: pointer;
+  min-height: 40px;
+}
+.dashboard-backup input {
+  width: 16px;
+  height: 16px;
+  flex: none;
+  accent-color: var(--color-secondary);
+}
+.dashboard-backup button:disabled {
+  opacity: 0.65;
+  cursor: wait;
 }
