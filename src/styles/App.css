@@ -15,9 +15,47 @@ main {
   flex: 1;
 }
 .app,
+.error-boundary,
 .page-loading {
   background: #0e0d0c;
   color: #faf7f2;
+}
+.error-boundary {
+  min-height: 100vh;
+  min-height: 100svh;
+  display: grid;
+  place-content: center;
+  justify-items: center;
+  gap: 16px;
+  padding: 24px;
+  text-align: center;
+}
+.error-boundary h1 {
+  margin: 0;
+  font: 400 clamp(30px, 4vw, 48px)/1.15 Georgia, serif;
+}
+.error-boundary p {
+  color: #d4d0c9;
+  margin: 0 0 8px;
+}
+.error-boundary button {
+  background: #e6c183;
+  color: #0e0d0c;
+  border: 0;
+  border-radius: 8px;
+  padding: 12px 24px;
+  font-weight: 600;
+}
+.error-boundary button:disabled {
+  opacity: 0.6;
+  cursor: wait;
+}
+.error-boundary button:enabled:hover {
+  background: #f6d8a3;
+}
+.error-boundary a {
+  color: #e6c183;
+  padding: 10px;
 }
 .page-loading {
   min-height: 85svh;

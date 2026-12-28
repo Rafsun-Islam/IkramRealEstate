@@ -1,3 +1,4 @@
+import { useUnsavedChanges } from "./useUnsavedChanges";
 import Dropdown from "../../components/Dropdown";
 import { cleanupNotice } from "../../lib/cloudinary";
 import PropertyImage from "../../components/PropertyImage";
@@ -81,11 +82,25 @@ const AdminProjectForm = () => {
   const [imageError, setImageError] = useState("");
   const [submitMessage, setSubmitMessage] = useState("");
 
+  const [initial, setInitial] = useState({
+    fields: emptyProject,
+    cover: "",
+    images: [],
+  });
+  const dirty =
+    optimizedImages.length > 0 ||
+    isOptimizingImages ||
+    existingCoverImage !== initial.cover ||
+    existingImages.length !== initial.images.length ||
+    Object.keys(formData).some((key) => formData[key] !== initial.fields[key]);
+  const { saved } = useUnsavedChanges(dirty, isSaving);
+
   const hasImages = useMemo(() => {
     return existingImages.length > 0 || optimizedImages.length > 0;
   }, [existingImages.length, optimizedImages.length]);
 
   useEffect(() => {
+    let active = true;
     const loadProject = async () => {
       if (!isEditMode) {
         setIsLoadingProject(false);
@@ -94,13 +109,14 @@ const AdminProjectForm = () => {
 
       try {
         const project = await getProjectById(id);
+        if (!active) return;
 
         if (!project) {
           setProjectNotFound(true);
           return;
         }
 
-        setFormData({
+        const fields = {
           title: project.title || "",
           slug: project.slug || createSlug(project.title || ""),
           location: project.location || "",
@@ -119,24 +135,29 @@ const AdminProjectForm = () => {
           overview: project.overview || "",
           features: createTextList(project.features),
           amenities: createTextList(project.amenities),
-        });
-
+        };
         version.current = project.updatedAt;
-        setExistingCoverImage(
+        const cover =
           project.coverImage ||
-            project.images?.find((item) => item.isCover)?.url ||
-            project.images?.[0]?.url ||
-            "",
-        );
-        setExistingImages(project.images || []);
+          project.images?.find((item) => item.isCover)?.url ||
+          project.images?.[0]?.url ||
+          "";
+        const images = project.images || [];
+        setInitial({ fields, cover, images });
+        setFormData(fields);
+        setExistingCoverImage(cover);
+        setExistingImages(images);
       } catch {
-        setLoadFailed(true);
+        if (active) setLoadFailed(true);
       } finally {
-        setIsLoadingProject(false);
+        if (active) setIsLoadingProject(false);
       }
     };
 
     loadProject();
+    return () => {
+      active = false;
+    };
   }, [id, isEditMode]);
 
   if (loadFailed)
@@ -440,6 +461,7 @@ const AdminProjectForm = () => {
 
       const result = await saveProject(id, projectPayload, version.current);
       await invalidateProjects();
+      saved();
       navigate("/admin/projects", { state: { notice: cleanupNotice(result) } });
     } catch (error) {
       setSubmitMessage(error.message || "Failed to save project.");
@@ -472,10 +494,16 @@ const AdminProjectForm = () => {
             </Link>
 
             <h1>{isEditMode ? "Edit project" : "New project"}</h1>
+            {dirty && (
+              <small role="status">
+                {isSaving ? "Saving…" : "Unsaved changes"}
+              </small>
+            )}
           </div>
         </div>
 
         <form
+          inert={isSaving}
           aria-busy={isSaving}
           className="admin-project-form"
           onSubmit={handleSubmit}

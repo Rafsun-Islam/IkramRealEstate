@@ -302,3 +302,46 @@ body:has(.admin-drawer[open]) {
   max-height: 90dvh;
   overflow-y: auto;
 }
+
+.edit-confirm {
+  width: min(90vw, 440px);
+  padding: clamp(20px, 4vw, 30px);
+  background: var(--admin-panel);
+  color: var(--color-text);
+  border: 1px solid #e6c18352;
+  border-radius: 12px;
+}
+.edit-confirm::backdrop {
+  background: #080706bf;
+}
+.edit-confirm h2 {
+  font:
+    400 26px/1.18 Georgia,
+    serif;
+  margin: 0;
+}
+.edit-confirm p {
+  margin: 14px 0 24px;
+  color: var(--color-text-muted);
+}
+.edit-confirm div {
+  display: flex;
+  gap: 12px;
+  align-items: center;
+  flex-wrap: wrap;
+}
+.edit-confirm button:not(.admin-primary-action) {
+  border: 0;
+  background: none;
+  color: #f1c3a5;
+  min-height: 44px;
+  font-size: 14px;
+}
+.edit-confirm button:not(.admin-primary-action):hover {
+  text-decoration: underline;
+}
+@media (max-width: 460px) {
+  .edit-confirm button {
+    width: 100%;
+  }
+}

@@ -1,12 +1,15 @@
 import { RouteSkeleton } from "./components/Loading";
 import {
-  BrowserRouter as Router,
+  createBrowserRouter,
+  createRoutesFromElements,
+  RouterProvider,
+  Outlet,
   Navigate,
-  Routes,
   Route,
   useLocation,
 } from "react-router-dom";
 import { Suspense, lazy } from "react";
+import { ErrorFallback } from "./components/AppErrorBoundary";
 import ScrollToTop from "./components/ScrollToTop";
 import ProtectedRoute from "./components/ProtectedRoute";
 import { Analytics } from "@vercel/analytics/react";
@@ -40,44 +43,12 @@ const AppLayout = () => {
 
   return (
     <div className="app">
+      <ScrollToTop />
       {!isAdminRoute && <Navbar />}
 
       <main>
         <Suspense fallback={<RouteSkeleton />}>
-          <Routes>
-            <Route path="/" element={<Home />} />
-            <Route path="/about" element={<About />} />
-            <Route path="/projects" element={<Projects />} />
-            <Route path="/projects/:slug" element={<ProjectDetails />} />
-            <Route path="/gallery" element={<Gallery />} />
-            <Route path="/contact" element={<Contact />} />
-
-            <Route element={<AdminSession />}>
-              <Route path="/admin/login" element={<AdminLogin />} />
-
-              <Route
-                path="/admin"
-                element={
-                  <ProtectedRoute>
-                    <AdminLayout />
-                  </ProtectedRoute>
-                }
-              >
-                <Route index element={<Navigate to="dashboard" replace />} />
-                <Route path="dashboard" element={<AdminDashboard />} />
-                <Route path="projects" element={<AdminProjects />} />
-                <Route path="gallery" element={<AdminGallery />} />
-                <Route path="content" element={<AdminContent />} />
-                <Route path="messages" element={<AdminMessages />} />
-                <Route path="projects/new" element={<AdminProjectForm />} />
-                <Route
-                  path="projects/:id/edit"
-                  element={<AdminProjectForm />}
-                />
-              </Route>
-            </Route>
-            <Route path="*" element={<NotFound />} />
-          </Routes>
+          <Outlet />
         </Suspense>
       </main>
 
@@ -87,11 +58,42 @@ const AppLayout = () => {
   );
 };
 
+const router = createBrowserRouter(
+  createRoutesFromElements(
+    <Route element={<AppLayout />} errorElement={<ErrorFallback />}>
+      <Route path="/" element={<Home />} />
+      <Route path="/about" element={<About />} />
+      <Route path="/projects" element={<Projects />} />
+      <Route path="/projects/:slug" element={<ProjectDetails />} />
+      <Route path="/gallery" element={<Gallery />} />
+      <Route path="/contact" element={<Contact />} />
+
+      <Route element={<AdminSession />}>
+        <Route path="/admin/login" element={<AdminLogin />} />
+
+        <Route
+          path="/admin"
+          element={
+            <ProtectedRoute>
+              <AdminLayout />
+            </ProtectedRoute>
+          }
+        >
+          <Route index element={<Navigate to="dashboard" replace />} />
+          <Route path="dashboard" element={<AdminDashboard />} />
+          <Route path="projects" element={<AdminProjects />} />
+          <Route path="gallery" element={<AdminGallery />} />
+          <Route path="content" element={<AdminContent />} />
+          <Route path="messages" element={<AdminMessages />} />
+          <Route path="projects/new" element={<AdminProjectForm />} />
+          <Route path="projects/:id/edit" element={<AdminProjectForm />} />
+        </Route>
+      </Route>
+      <Route path="*" element={<NotFound />} />
+    </Route>,
+  ),
+);
+
 export default function App() {
-  return (
-    <Router>
-      <ScrollToTop />
-      <AppLayout />
-    </Router>
-  );
+  return <RouterProvider router={router} />;
 }

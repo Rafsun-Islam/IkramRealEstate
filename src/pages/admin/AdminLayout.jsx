@@ -1,5 +1,17 @@
-import { createElement, useEffect, useRef } from "react";
-import { NavLink, Outlet, useNavigate, useLocation } from "react-router-dom";
+import {
+  createElement,
+  useEffect,
+  useLayoutEffect,
+  useRef,
+  useState,
+} from "react";
+import {
+  NavLink,
+  Outlet,
+  useBlocker,
+  useNavigate,
+  useLocation,
+} from "react-router-dom";
 import {
   FiGrid,
   FiHome,
@@ -73,8 +85,44 @@ export default function AdminLayout() {
   const title =
     links.find(([, path]) => pathname.startsWith(path))?.[0] || "Dashboard";
   const close = () => drawer.current?.close();
-  const signOut = async () => {
+  const editsRef = useRef(null);
+  const [waiting, setWaiting] = useState(false);
+  const [pending, setPending] = useState(null);
+  const blocker = useBlocker(({ currentLocation, nextLocation }) => {
+    if (!editsRef.current || currentLocation.pathname === nextLocation.pathname)
+      return false;
+    setWaiting(editsRef.current === "saving");
+    return true;
+  });
+  const prompt = useRef(null);
+  const blocked = blocker.state === "blocked";
+  useLayoutEffect(() => {
+    if (!blocked && !pending) return;
+    const modal = prompt.current;
     close();
+    modal.showModal();
+    return () => modal.close();
+  }, [blocked, pending]);
+  function cancel() {
+    setWaiting(false);
+    if (blocked) blocker.reset();
+    setPending(null);
+  }
+  function confirm() {
+    setPending(null);
+    if (blocked) blocker.proceed();
+    else pending?.run();
+  }
+  const signOut = () => {
+    close();
+    setWaiting(editsRef.current === "saving");
+    if (editsRef.current)
+      setPending({ label: "Discard and sign out", run: finishSignOut });
+    else finishSignOut();
+  };
+  const finishSignOut = async () => {
+    close();
+    editsRef.current = null;
     await logout();
     navigate("/admin/login", { replace: true });
   };
@@ -120,7 +168,40 @@ export default function AdminLayout() {
             </b>
           </div>
         </header>
-        <Outlet />
+        <Outlet context={{ editsRef, setPending }} />
+        <dialog
+          ref={prompt}
+          className="edit-confirm"
+          aria-labelledby="edit-title"
+          aria-describedby="edit-description"
+          onCancel={(event) => {
+            event.preventDefault();
+            cancel();
+          }}
+        >
+          <h2 id="edit-title">
+            {waiting ? "Saving changes" : "Discard unsaved changes?"}
+          </h2>
+          <p id="edit-description">
+            {waiting
+              ? "Please check the save status before leaving."
+              : "You’ll lose the changes you made on this page."}
+          </p>
+          <div>
+            <button
+              type="button"
+              className="admin-primary-action"
+              onClick={cancel}
+            >
+              {waiting ? "OK" : "Keep editing"}
+            </button>
+            {!waiting && (
+              <button type="button" onClick={confirm}>
+                {blocked ? "Discard and leave" : pending?.label}
+              </button>
+            )}
+          </div>
+        </dialog>
       </section>
     </div>
   );

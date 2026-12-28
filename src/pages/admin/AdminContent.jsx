@@ -1,6 +1,7 @@
+import { useUnsavedChanges } from "./useUnsavedChanges";
 import SEO from "../../components/SEO";
 import FeaturedSelect from "./FeaturedSelect";
-import { useState, useEffect } from "react";
+import { useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { FiCheck, FiExternalLink } from "react-icons/fi";
 import { useContent, contentKey, publishContent } from "../../lib/useWebsite";
@@ -51,18 +52,17 @@ function Editor({ saved }) {
   const [saving, setSaving] = useState(false);
   const [notice, setNotice] = useState(null);
   const { content, version } = draft ?? saved;
-  useEffect(() => {
-    if (!draft) return;
-    function warn(event) {
-      event.preventDefault();
-      event.returnValue = true;
-    }
-    window.addEventListener("beforeunload", warn);
-    return () => window.removeEventListener("beforeunload", warn);
-  }, [draft]);
+  const { discard } = useUnsavedChanges(Boolean(draft), saving);
   function update(key, value) {
     setNotice(null);
-    setDraft({ version, content: { ...content, [key]: value } });
+    const next = { ...content, [key]: value };
+    const unchanged =
+      version === saved.version &&
+      Object.keys(next).every(
+        (field) =>
+          JSON.stringify(next[field]) === JSON.stringify(saved.content[field]),
+      );
+    setDraft(unchanged ? null : { version, content: next });
   }
   async function publish(event) {
     event.preventDefault();
@@ -195,10 +195,12 @@ function Editor({ saved }) {
           <button
             type="button"
             disabled={saving}
-            onClick={() => {
-              setDraft(null);
-              setNotice(null);
-            }}
+            onClick={() =>
+              discard(() => {
+                setDraft(null);
+                setNotice(null);
+              })
+            }
           >
             Discard
           </button>
